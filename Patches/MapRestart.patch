@@ -1,0 +1,816 @@
+diff --git a/CvGameCoreDLL_Expansion2/CvDllNetMessageHandler.cpp b/CvGameCoreDLL_Expansion2/CvDllNetMessageHandler.cpp
+index 3e70990..c00a53d 100644
+--- a/CvGameCoreDLL_Expansion2/CvDllNetMessageHandler.cpp
++++ b/CvGameCoreDLL_Expansion2/CvDllNetMessageHandler.cpp
+@@ -1024,6 +1024,46 @@ void CvDllNetMessageHandler::ResponseChangeIdeology(PlayerTypes ePlayer)
+ //------------------------------------------------------------------------------
+ void CvDllNetMessageHandler::ResponseGiftUnit(PlayerTypes ePlayer, PlayerTypes eMinor, int iUnitID)
+ {
++	// Map Restart has its own seed/handshake messages; handle them before Turn Reset's broad negative range.
++	if((iUnitID > CvGame::MAP_RESTART_MAP_SEED_MESSAGE_BASE &&
++	         iUnitID <= CvGame::MAP_RESTART_MAP_SEED_MESSAGE_BASE + CvGame::MAP_RESTART_MAP_SEED_MESSAGE_LIMIT) ||
++	        (iUnitID > CvGame::MAP_RESTART_SYNC_SEED_MESSAGE_BASE &&
++	         iUnitID <= CvGame::MAP_RESTART_SYNC_SEED_MESSAGE_BASE + CvGame::MAP_RESTART_SYNC_SEED_MESSAGE_LIMIT) ||
++	        (iUnitID > CvGame::MAP_RESTART_REQUEST_MESSAGE_BASE &&
++	         iUnitID <= CvGame::MAP_RESTART_REQUEST_MESSAGE_BASE + CvGame::MAP_RESTART_REQUEST_MESSAGE_LIMIT) ||
++	        iUnitID == CvGame::MAP_RESTART_COMMIT_MESSAGE ||
++	        iUnitID == CvGame::MAP_RESTART_CANCEL_MISMATCH_MESSAGE ||
++	        iUnitID == CvGame::MAP_RESTART_CANCEL_TIMEOUT_MESSAGE ||
++	        (iUnitID <= CvGame::MAP_RESTART_REPLY_MESSAGE_BASE &&
++	         iUnitID > CvGame::MAP_RESTART_REPLY_MESSAGE_BASE - 2 * MAX_PLAYERS))
++	{
++		GC.getGame().HandleMapRestartMessage(ePlayer, iUnitID);
++		return;
++	}
++
++	// Turn Reset uses separate message codes from the existing timer-reset controls (-1) and other mod messages.
++	if(iUnitID <= CvPlayer::TURN_RESET_MESSAGE_BASE && iUnitID >= CvPlayer::TURN_RESET_MESSAGE_BASE - CvPlayer::TURN_RESET_FINGERPRINT_MAX)
++	{
++		GET_PLAYER(ePlayer).OnTurnResetRequest(CvPlayer::TURN_RESET_MESSAGE_BASE - iUnitID);
++		return;
++	}
++	if(iUnitID <= CvPlayer::TURN_RESET_REPLY_MESSAGE_BASE && iUnitID > CvPlayer::TURN_RESET_REPLY_MESSAGE_BASE - 2 * MAX_MAJOR_CIVS)
++	{
++		const int iReply = CvPlayer::TURN_RESET_REPLY_MESSAGE_BASE - iUnitID;
++		GET_PLAYER((PlayerTypes)(iReply / 2)).OnTurnResetReply(ePlayer, (iReply % 2) != 0);
++		return;
++	}
++	if(iUnitID == CvPlayer::TURN_RESET_COMMIT_MESSAGE)
++	{
++		GET_PLAYER(ePlayer).OnTurnResetCommit();
++		return;
++	}
++	if(iUnitID == CvPlayer::TURN_RESET_CANCEL_MISMATCH_MESSAGE || iUnitID == CvPlayer::TURN_RESET_CANCEL_TIMEOUT_MESSAGE)
++	{
++		GET_PLAYER(ePlayer).OnTurnResetCancel(iUnitID == CvPlayer::TURN_RESET_CANCEL_TIMEOUT_MESSAGE);
++		return;
++	}
++
+ #ifdef NET_MESSAGE_MODDING
+ 	// MODDING. reserved iUnitID values:
+ 	enum NetMessageControls
+diff --git a/CvGameCoreDLL_Expansion2/CvGame.cpp b/CvGameCoreDLL_Expansion2/CvGame.cpp
+index f3bd603..85b8cad 100644
+--- a/CvGameCoreDLL_Expansion2/CvGame.cpp
++++ b/CvGameCoreDLL_Expansion2/CvGame.cpp
+@@ -17,6 +17,7 @@
+ #include "CvTeam.h"
+ #include "CvGlobals.h"
+ #include "CvMapGenerator.h"
++#include "CvMapRestart.h"
+ #include "CvReplayMessage.h"
+ #include "CvInfos.h"
+ #include "CvReplayInfo.h"
+@@ -274,6 +275,10 @@ void CvGame::init(HandicapTypes eHandicap)
+ 		}
+ 	}
+ 
++	// When this is an engine-driven map Restart, restore the current session's team assignment
++	// after the normal init path has processed Shuffle Teams.
++	RestoreMapRestartTeamAssignments();
++
+ 	if(isOption(GAMEOPTION_LOCK_MODS))
+ 	{
+ 		if(isGameMultiPlayer())
+@@ -1569,6 +1574,14 @@ void CvGame::assignStartingPlots()
+ //	---------------------------------------------------------------------------
+ void CvGame::update()
+ {
++	// Keep the map-restart network handshake bounded even while diplomacy blocks input.
++	// A local-only (host + AI) restart is executed here on the next tick; return
++	// immediately because init() replaces the current game state.
++	if(UpdateMapRestartTimeout())
++	{
++		return;
++	}
++
+ 	if(IsWaitingForBlockingInput())
+ 	{
+ 		if(!GC.GetEngineUserInterface()->isDiploActive())
+diff --git a/CvGameCoreDLL_Expansion2/CvGame.h b/CvGameCoreDLL_Expansion2/CvGame.h
+index 3ca491e..2543196 100644
+--- a/CvGameCoreDLL_Expansion2/CvGame.h
++++ b/CvGameCoreDLL_Expansion2/CvGame.h
+@@ -70,6 +70,28 @@ public:
+ 
+ 	void DoGameStarted();
+ 
++	// Network map restart: a separate action from Reset Turn and Reset Turn Timer.
++	enum MapRestartMessage
++	{
++		// Seed/fingerprint payloads are encoded in the integer message ID. Do not
++		// cast arbitrary seeds to PlayerTypes: that enum only represents player IDs.
++		MAP_RESTART_MAP_SEED_MESSAGE_BASE = -1200000000,
++		MAP_RESTART_MAP_SEED_MESSAGE_LIMIT = 73637381,
++		MAP_RESTART_SYNC_SEED_MESSAGE_BASE = -1300000000,
++		MAP_RESTART_SYNC_SEED_MESSAGE_LIMIT = 52319761,
++		MAP_RESTART_REQUEST_MESSAGE_BASE = -1500000000,
++		MAP_RESTART_REQUEST_MESSAGE_LIMIT = 134217728,
++		MAP_RESTART_REPLY_MESSAGE_BASE = -1100000000,
++		MAP_RESTART_COMMIT_MESSAGE = -1100000200,
++		MAP_RESTART_CANCEL_MISMATCH_MESSAGE = -1100000201,
++		MAP_RESTART_CANCEL_TIMEOUT_MESSAGE = -1100000202
++	};
++	bool CanRestartMap();
++	bool RequestMapRestart();
++	bool IsMapRestartPending() const;
++	void HandleMapRestartMessage(PlayerTypes eSender, int iMessage);
++	bool UpdateMapRestartTimeout();
++
+ 	void update();
+ 	void updateScore(bool bForce = false);
+ 
+@@ -399,6 +421,7 @@ public:
+ 	int getTeamScore(TeamTypes eTeam) const;
+ 	void setTeamScore(TeamTypes eTeam, int iScore);
+ 
++	bool IsTurnResetOption() const;
+ 	bool isOption(GameOptionTypes eIndex) const;
+ 	bool isOption(const char* pszOption) const;
+ 	void setOption(GameOptionTypes eIndex, bool bEnabled);
+diff --git a/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vcproj b/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vcproj
+index 1187279..a6475de 100644
+--- a/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vcproj
++++ b/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vcproj
+@@ -1,4 +1,4 @@
+-<?xml version="1.0" encoding="Windows-1252"?>
++﻿<?xml version="1.0" encoding="Windows-1252"?>
+ <VisualStudioProject
+ 	ProjectType="Visual C++"
+ 	Version="9,00"
+@@ -463,6 +463,14 @@
+ 				RelativePath=".\CvTypes.cpp"
+ 				>
+ 			</File>
++			<File
++				RelativePath=".\CvMapRestart.cpp"
++				>
++			</File>
++			<File
++				RelativePath=".\CvTurnReset.cpp"
++				>
++			</File>
+ 			<File
+ 				RelativePath=".\CvUnit.cpp"
+ 				>
+diff --git a/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2010.vcxproj b/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2010.vcxproj
+index c9c422d..f49aff1 100644
+--- a/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2010.vcxproj
++++ b/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2010.vcxproj
+@@ -160,6 +160,8 @@
+     <ClCompile Include="CvTacticalAI.cpp" />
+     <ClCompile Include="CvTacticalAnalysisMap.cpp" />
+     <ClCompile Include="CvTeam.cpp" />
++    <ClCompile Include="CvMapRestart.cpp" />
++    <ClCompile Include="CvTurnReset.cpp" />
+     <ClCompile Include="CvTechAI.cpp" />
+     <ClCompile Include="CvTechClasses.cpp" />
+     <ClCompile Include="CvTradeClasses.cpp" />
+diff --git a/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2010.vcxproj.filters b/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2010.vcxproj.filters
+index d800c00..f3c21c3 100644
+--- a/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2010.vcxproj.filters
++++ b/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2010.vcxproj.filters
+@@ -1,4 +1,4 @@
+-﻿<?xml version="1.0" encoding="utf-8"?>
++<?xml version="1.0" encoding="utf-8"?>
+ <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+   <ItemGroup>
+     <Filter Include="Source Files">
+@@ -17,6 +17,12 @@
+     </Filter>
+   </ItemGroup>
+   <ItemGroup>
++    <ClCompile Include="CvMapRestart.cpp">
++      <Filter>Source Files</Filter>
++    </ClCompile>
++    <ClCompile Include="CvTurnReset.cpp">
++      <Filter>Source Files</Filter>
++    </ClCompile>
+     <ClCompile Include="_precompile.cpp">
+       <Filter>Source Files</Filter>
+     </ClCompile>
+diff --git a/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2012.vcxproj b/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2012.vcxproj
+index 748b485..e9b7d0f 100644
+--- a/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2012.vcxproj
++++ b/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2012.vcxproj
+@@ -158,6 +158,8 @@
+     <ClCompile Include="CvTacticalAI.cpp" />
+     <ClCompile Include="CvTacticalAnalysisMap.cpp" />
+     <ClCompile Include="CvTeam.cpp" />
++    <ClCompile Include="CvMapRestart.cpp" />
++    <ClCompile Include="CvTurnReset.cpp" />
+     <ClCompile Include="CvTechAI.cpp" />
+     <ClCompile Include="CvTechClasses.cpp" />
+     <ClCompile Include="CvTradeClasses.cpp" />
+diff --git a/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2013.vcxproj b/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2013.vcxproj
+index 4cd6744..bac49d8 100644
+--- a/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2013.vcxproj
++++ b/CvGameCoreDLL_Expansion2/CvGameCoreDLL_Expansion2.vs2013.vcxproj
+@@ -159,6 +159,8 @@
+     <ClCompile Include="CvTacticalAI.cpp" />
+     <ClCompile Include="CvTacticalAnalysisMap.cpp" />
+     <ClCompile Include="CvTeam.cpp" />
++    <ClCompile Include="CvMapRestart.cpp" />
++    <ClCompile Include="CvTurnReset.cpp" />
+     <ClCompile Include="CvTechAI.cpp" />
+     <ClCompile Include="CvTechClasses.cpp" />
+     <ClCompile Include="CvTradeClasses.cpp" />
+diff --git a/CvGameCoreDLL_Expansion2/CvMapRestart.cpp b/CvGameCoreDLL_Expansion2/CvMapRestart.cpp
+new file mode 100644
+index 0000000..697d637
+--- /dev/null
++++ b/CvGameCoreDLL_Expansion2/CvMapRestart.cpp
+@@ -0,0 +1,516 @@
++/*	-------------------------------------------------------------------------------------------------------
++	CvMapRestart.cpp -- synchronized multiplayer map Restart.
++	The request/consensus state is separate from Turn Reset; after all connected human clients agree,
++	each client invokes the engine-owned RestartGame path instead of manually calling CvGame::init/init2.
++	------------------------------------------------------------------------------------------------------- */
++#include "CvGameCoreDLLPCH.h"
++#include "CvGlobals.h"
++#include "CvGame.h"
++#include "CvMap.h"
++#include "CvPlot.h"
++#include "CvCity.h"
++#include "CvUnit.h"
++#include "CvTeam.h"
++#include "CvPlayerAI.h"
++#include "CvPlayer.h"
++#include "CvGameCoreUtils.h"
++#include "CvDealClasses.h"
++#include "CvImprovementClasses.h"
++#include "CvTreasury.h"
++#include "CvInternalGameCoreUtils.h"
++#include "ICvDLLUserInterface.h"
++#include "CvDllCity.h"
++#include "CvMapRestart.h"
++
++// Map Restart is a different operation: after network consensus, all clients call the engine-owned
++// RestartGame entry point. The engine is responsible for tearing down and recreating the whole session.
++struct MapRestartPending
++{
++	bool bPending;
++	bool bHasMapSeed;
++	bool bHasSyncSeed;
++	bool bDecided;
++	bool bDeferredCommit;	// Every client leaves the old game loop on its next update tick.
++	int iFingerprint;
++	unsigned int uiMapSeed;
++	unsigned int uiSyncSeed;
++	DWORD dwStartedAt;
++	bool abAwaiting[MAX_PLAYERS];
++};
++static MapRestartPending s_aMapRestartPending[MAX_PLAYERS];
++static unsigned int s_uiMapRestartNonce = 0;
++static const DWORD MAP_RESTART_TIMEOUT_MS = 15000;
++static const DWORD MAP_RESTART_CLIENT_FAILSAFE_MS = 25000;
++
++static void MapRestartHashInt(unsigned int& uiHash, unsigned int uiValue)
++{
++	uiHash ^= uiValue;
++	uiHash *= 16777619u;
++}
++
++static void MapRestartHashString(unsigned int& uiHash, const char* szValue)
++{
++	if(szValue != NULL)
++	{
++		while(*szValue != '\0')
++		{
++			MapRestartHashInt(uiHash, (unsigned char)*szValue);
++			++szValue;
++		}
++	}
++	MapRestartHashInt(uiHash, 0);
++}
++
++// Lobby fingerprint: the map script/options, game rules, teams and player selections
++// must agree before the host is allowed to make every client throw away its map.
++static int GetMapRestartFingerprint()
++{
++	unsigned int uiHash = 2166136261u;
++	MapRestartHashString(uiHash, CvPreGame::mapScriptName().c_str());
++	MapRestartHashInt(uiHash, (unsigned int)GC.getMap().getGridWidth());
++	MapRestartHashInt(uiHash, (unsigned int)GC.getMap().getGridHeight());
++	MapRestartHashInt(uiHash, (unsigned int)GC.getMap().isWrapX());
++	MapRestartHashInt(uiHash, (unsigned int)GC.getMap().isWrapY());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::worldSize());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::climate());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::seaLevel());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::gameSpeed());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::era());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::gameType());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::gameStartType());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::gameMapType());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::gameMode());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::calendar());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::maxTurns());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::maxCityElimination());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::advancedStartPoints());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::numMinorCivs());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::numDefinedPlayers());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::numHumans());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::mapNoPlayers());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::randomWorldSize());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::randomMapScript());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::multiplayerAIEnabled());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::isHotSeat());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::isInternetGame());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::isPitBoss());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::isPlayByEmail());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::privateGame());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::gameUpdateTime());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::pitBossTurnTime());
++	MapRestartHashInt(uiHash, (unsigned int)(CvPreGame::endTurnTimerLength() * 1000.0f + 0.5f));
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::quickCombat());
++	MapRestartHashInt(uiHash, (unsigned int)CvPreGame::quickMovement());
++
++	for(int iOption = 0; iOption < NUM_GAMEOPTION_TYPES; ++iOption)
++	{
++		int iValue = 0;
++		if(CvPreGame::GetGameOption((GameOptionTypes)iOption, iValue))
++		{
++			MapRestartHashInt(uiHash, (unsigned int)iOption);
++			MapRestartHashInt(uiHash, (unsigned int)iValue);
++		}
++	}
++	const std::vector<bool>& abMultiplayerOptions = CvPreGame::multiplayerOptions();
++	for(unsigned int ui = 0; ui < abMultiplayerOptions.size(); ++ui)
++	{
++		MapRestartHashInt(uiHash, (unsigned int)ui);
++		MapRestartHashInt(uiHash, (unsigned int)abMultiplayerOptions[ui]);
++	}
++	for(int iVictory = 0; iVictory < GC.getNumVictoryInfos(); ++iVictory)
++	{
++		MapRestartHashInt(uiHash, (unsigned int)iVictory);
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::isVictory((VictoryTypes)iVictory));
++	}
++
++	const std::vector<CvPreGame::CustomOption>& aMapOptions = CvPreGame::GetMapOptions();
++	for(unsigned int ui = 0; ui < aMapOptions.size(); ++ui)
++	{
++		MapRestartHashString(uiHash, aMapOptions[ui].GetName());
++		MapRestartHashInt(uiHash, (unsigned int)aMapOptions[ui].GetValue());
++	}
++	const std::vector<CvPreGame::CustomOption>& aGameOptions = CvPreGame::GetGameOptions();
++	for(unsigned int ui = 0; ui < aGameOptions.size(); ++ui)
++	{
++		MapRestartHashString(uiHash, aGameOptions[ui].GetName());
++		MapRestartHashInt(uiHash, (unsigned int)aGameOptions[ui].GetValue());
++	}
++	for(int iPlayer = 0; iPlayer < MAX_PLAYERS; ++iPlayer)
++	{
++		const PlayerTypes ePlayer = (PlayerTypes)iPlayer;
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::slotStatus(ePlayer));
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::teamType(ePlayer));
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::civilization(ePlayer));
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::leaderHead(ePlayer));
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::handicap(ePlayer));
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::playerColor(ePlayer));
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::artStyle(ePlayer));
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::minorCivType(ePlayer));
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::isHuman(ePlayer));
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::isMinorCiv(ePlayer));
++		MapRestartHashInt(uiHash, (unsigned int)CvPreGame::isPlayable(ePlayer));
++	}
++	return (int)(uiHash & 0x07ffffffu);
++}
++
++static unsigned int MakeMapRestartSeed(unsigned int uiOldSeed, unsigned int uiTick, unsigned int uiNonce, unsigned int uiLimit)
++{
++	unsigned int uiMixed = uiOldSeed ^ uiTick ^ (uiNonce * 2654435761u);
++	uiMixed = uiMixed * 1664525u + 1013904223u;
++	unsigned int uiNewSeed = (uiMixed % (uiLimit - 1u)) + 1u;
++	if(uiNewSeed == (uiOldSeed % uiLimit))
++	{
++		uiNewSeed = (uiNewSeed % (uiLimit - 1u)) + 1u;
++	}
++	return uiNewSeed;
++}
++
++static bool CanReceiveMapRestart(CvGame& kGame)
++{
++	if(!kGame.isNetworkMultiPlayer() || !kGame.isFinalInitialized() ||
++	        kGame.getGameState() != GAMESTATE_ON || kGame.getElapsedGameTurns() != 0 ||
++	        CvPreGame::isWBMapScript())
++	{
++		return false;
++	}
++	// Do not allow a reset after anyone has submitted End Turn, even if the global
++	// turn counter has not advanced yet.
++	if(kGame.getGameTurn() != kGame.getStartTurn())
++	{
++		return false;
++	}
++	for(int iPlayer = 0; iPlayer < MAX_PLAYERS; ++iPlayer)
++	{
++		const CvPlayer& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
++		// Restart and Turn Reset are mutually exclusive network transactions.
++		if(kPlayer.IsTurnResetPending())
++		{
++			return false;
++		}
++		if(kPlayer.isHuman() && kPlayer.isConnected() && gDLL->HasReceivedTurnComplete((PlayerTypes)iPlayer))
++		{
++			return false;
++		}
++	}
++	return true;
++}
++
++//	--------------------------------------------------------------------------------
++/// True only on the network host, while the initial turn is still untouched.
++bool CvGame::CanRestartMap()
++{
++	if(!gDLL->IsHost() || !CanReceiveMapRestart(*this) || IsMapRestartPending())
++	{
++		return false;
++	}
++	const PlayerTypes eHost = getActivePlayer();
++	if(eHost < 0 || eHost >= MAX_MAJOR_CIVS || !GET_PLAYER(eHost).isAlive() ||
++	        !GET_PLAYER(eHost).isHuman() || CvPreGame::slotStatus(eHost) == SS_OBSERVER)
++	{
++		return false;
++	}
++	return true;
++}
++
++//	--------------------------------------------------------------------------------
++bool CvGame::IsMapRestartPending() const
++{
++	for(int iPlayer = 0; iPlayer < MAX_PLAYERS; ++iPlayer)
++	{
++		if(s_aMapRestartPending[iPlayer].bPending)
++		{
++			return true;
++		}
++	}
++	return false;
++}
++
++//	--------------------------------------------------------------------------------
++/// Host starts a two-phase network restart. Seed packets precede the request on the
++/// same network stream, so a client only confirms after it has both new seeds.
++bool CvGame::RequestMapRestart()
++{
++	if(!CanRestartMap())
++	{
++		return false;
++	}
++	const PlayerTypes eHost = getActivePlayer();
++	MapRestartPending& kPending = s_aMapRestartPending[eHost];
++	memset(&kPending, 0, sizeof(kPending));
++	kPending.bPending = true;
++	kPending.bHasMapSeed = true;
++	kPending.bHasSyncSeed = true;
++	kPending.iFingerprint = GetMapRestartFingerprint();
++	kPending.dwStartedAt = timeGetTime();
++
++	++s_uiMapRestartNonce;
++	kPending.uiMapSeed = MakeMapRestartSeed(CvPreGame::mapRandomSeed(), kPending.dwStartedAt, s_uiMapRestartNonce, 73637381u);
++	kPending.uiSyncSeed = MakeMapRestartSeed(CvPreGame::syncRandomSeed(), kPending.dwStartedAt, s_uiMapRestartNonce + 17u, 52319761u);
++
++	for(int iPlayer = 0; iPlayer < MAX_PLAYERS; ++iPlayer)
++	{
++		const CvPlayer& kOther = GET_PLAYER((PlayerTypes)iPlayer);
++		if(iPlayer != eHost && kOther.isHuman() && kOther.isConnected())
++		{
++			kPending.abAwaiting[iPlayer] = true;
++		}
++	}
++
++	DLLUI->setDirty(GameData_DIRTY_BIT, true);
++	gDLL->sendGiftUnit(NO_PLAYER, MAP_RESTART_MAP_SEED_MESSAGE_BASE + (int)kPending.uiMapSeed);
++	gDLL->sendGiftUnit(NO_PLAYER, MAP_RESTART_SYNC_SEED_MESSAGE_BASE + (int)kPending.uiSyncSeed);
++	gDLL->sendGiftUnit(NO_PLAYER, MAP_RESTART_REQUEST_MESSAGE_BASE + kPending.iFingerprint + 1);
++
++	bool bAwaiting = false;
++	for(int iPlayer = 0; iPlayer < MAX_PLAYERS; ++iPlayer)
++	{
++		bAwaiting = bAwaiting || kPending.abAwaiting[iPlayer];
++	}
++	if(!bAwaiting)
++	{
++		// With only AI opponents (or no remote human clients), defer the local commit
++		// until CvGame::update() on the next game tick.
++		kPending.bDecided = true;
++		kPending.bDeferredCommit = true;
++	}
++	return true;
++}
++
++//	--------------------------------------------------------------------------------
++/// Network message dispatcher for Map Restart. Seed and fingerprint payloads
++/// are encoded in dedicated integer message-ID ranges.
++void CvGame::HandleMapRestartMessage(PlayerTypes eSender, int iMessage)
++{
++	if(iMessage > MAP_RESTART_MAP_SEED_MESSAGE_BASE &&
++	        iMessage <= MAP_RESTART_MAP_SEED_MESSAGE_BASE + MAP_RESTART_MAP_SEED_MESSAGE_LIMIT)
++	{
++		if(eSender < 0 || eSender >= MAX_MAJOR_CIVS)
++		{
++			return;
++		}
++		MapRestartPending& kPending = s_aMapRestartPending[eSender];
++		kPending.uiMapSeed = (unsigned int)(iMessage - MAP_RESTART_MAP_SEED_MESSAGE_BASE);
++		kPending.bHasMapSeed = true;
++		return;
++	}
++	if(iMessage > MAP_RESTART_SYNC_SEED_MESSAGE_BASE &&
++	        iMessage <= MAP_RESTART_SYNC_SEED_MESSAGE_BASE + MAP_RESTART_SYNC_SEED_MESSAGE_LIMIT)
++	{
++		if(eSender < 0 || eSender >= MAX_MAJOR_CIVS)
++		{
++			return;
++		}
++		MapRestartPending& kPending = s_aMapRestartPending[eSender];
++		kPending.uiSyncSeed = (unsigned int)(iMessage - MAP_RESTART_SYNC_SEED_MESSAGE_BASE);
++		kPending.bHasSyncSeed = true;
++		return;
++	}
++
++	if(iMessage > MAP_RESTART_REQUEST_MESSAGE_BASE &&
++	        iMessage <= MAP_RESTART_REQUEST_MESSAGE_BASE + MAP_RESTART_REQUEST_MESSAGE_LIMIT)
++	{
++		if(eSender < 0 || eSender >= MAX_MAJOR_CIVS)
++		{
++			return;
++		}
++		// The host already prepared its local pending record before broadcasting.
++		if(gDLL->IsHost() && eSender == getActivePlayer())
++		{
++			return;
++		}
++		MapRestartPending& kPending = s_aMapRestartPending[eSender];
++		if(kPending.bPending)
++		{
++			return;
++		}
++		kPending.bPending = true;
++		kPending.bDecided = false;
++		kPending.iFingerprint = iMessage - MAP_RESTART_REQUEST_MESSAGE_BASE - 1;
++		kPending.dwStartedAt = timeGetTime();
++		DLLUI->setDirty(GameData_DIRTY_BIT, true);
++
++		const bool bMismatch = !kPending.bHasMapSeed || !kPending.bHasSyncSeed ||
++		        kPending.iFingerprint != GetMapRestartFingerprint() || !CanReceiveMapRestart(*this);
++		const int iReply = MAP_RESTART_REPLY_MESSAGE_BASE - ((int)eSender * 2 + (bMismatch ? 1 : 0));
++		gDLL->sendGiftUnit(NO_PLAYER, iReply);
++		return;
++	}
++
++	if(iMessage <= MAP_RESTART_REPLY_MESSAGE_BASE && iMessage > MAP_RESTART_REPLY_MESSAGE_BASE - 2 * MAX_PLAYERS)
++	{
++		const int iReply = MAP_RESTART_REPLY_MESSAGE_BASE - iMessage;
++		const PlayerTypes eRequester = (PlayerTypes)(iReply / 2);
++		const bool bMismatch = (iReply % 2) != 0;
++		if(!gDLL->IsHost() || eRequester != getActivePlayer() || eSender < 0 || eSender >= MAX_PLAYERS)
++		{
++			return;
++		}
++		MapRestartPending& kPending = s_aMapRestartPending[eRequester];
++		if(!kPending.bPending || kPending.bDecided || !kPending.abAwaiting[eSender])
++		{
++			return;
++		}
++		if(bMismatch)
++		{
++			kPending.bDecided = true;
++			// The host's own copy is cleared by OnMapRestartCancel; all other clients
++			// receive the same cancellation packet and unlock without changing state.
++			kPending.bPending = false;
++			gDLL->sendGiftUnit(NO_PLAYER, MAP_RESTART_CANCEL_MISMATCH_MESSAGE);
++			DLLUI->AddMessage(0, CvPreGame::activePlayer(), true, GC.getEVENT_MESSAGE_TIME(),
++			        GetLocalizedText("TXT_KEY_SNOWVE_MAP_RESTART_CANCELLED", GET_PLAYER(eRequester).getName()).GetCString());
++			DLLUI->setDirty(GameData_DIRTY_BIT, true);
++			return;
++		}
++		kPending.abAwaiting[eSender] = false;
++		for(int iPlayer = 0; iPlayer < MAX_PLAYERS; ++iPlayer)
++		{
++			if(kPending.abAwaiting[iPlayer])
++			{
++				return;
++			}
++		}
++		kPending.bDecided = true;
++		kPending.bDeferredCommit = true;
++		gDLL->sendGiftUnit(NO_PLAYER, MAP_RESTART_COMMIT_MESSAGE);
++		return;
++	}
++
++	if(iMessage == MAP_RESTART_COMMIT_MESSAGE)
++	{
++		if(eSender < 0 || eSender >= MAX_MAJOR_CIVS)
++		{
++			return;
++		}
++		MapRestartPending& kPending = s_aMapRestartPending[eSender];
++		if(!kPending.bPending || !kPending.bHasMapSeed || !kPending.bHasSyncSeed)
++		{
++			return;
++		}
++		// Do not rebuild CvGame, CvMap, religion, tactical-AI or graphics objects by hand.
++		// The native engine RestartGame path performs the stock full teardown/recreation.
++		// Defer to CvGame::update so the call cannot run re-entrantly in the network handler.
++		kPending.bDecided = true;
++		kPending.bDeferredCommit = true;
++		return;
++	}
++
++	if(iMessage == MAP_RESTART_CANCEL_MISMATCH_MESSAGE || iMessage == MAP_RESTART_CANCEL_TIMEOUT_MESSAGE)
++	{
++		if(eSender < 0 || eSender >= MAX_MAJOR_CIVS || !s_aMapRestartPending[eSender].bPending)
++		{
++			return;
++		}
++		memset(&s_aMapRestartPending[eSender], 0, sizeof(s_aMapRestartPending[eSender]));
++		const char* szKey = (iMessage == MAP_RESTART_CANCEL_TIMEOUT_MESSAGE) ?
++		        "TXT_KEY_SNOWVE_MAP_RESTART_CANCELLED_TIMEOUT" : "TXT_KEY_SNOWVE_MAP_RESTART_CANCELLED";
++		DLLUI->AddMessage(0, CvPreGame::activePlayer(), true, GC.getEVENT_MESSAGE_TIME(),
++		        GetLocalizedText(szKey, GET_PLAYER(eSender).getName()).GetCString());
++		DLLUI->setDirty(GameData_DIRTY_BIT, true);
++	}
++}
++
++//	--------------------------------------------------------------------------------
++/// The host aborts if a participant disconnects or does not answer within 15 seconds.
++bool CvGame::UpdateMapRestartTimeout()
++{
++	// All clients leave the current game loop through the engine-owned RestartGame
++	// entry point on their next update tick, never re-entrantly from a network callback.
++	for(int iRequester = 0; iRequester < MAX_MAJOR_CIVS; ++iRequester)
++	{
++		MapRestartPending& kPending = s_aMapRestartPending[iRequester];
++		if(kPending.bPending && kPending.bDeferredCommit && kPending.bHasMapSeed && kPending.bHasSyncSeed)
++		{
++			const unsigned int uiMapSeed = kPending.uiMapSeed;
++			const unsigned int uiSyncSeed = kPending.uiSyncSeed;
++			memset(s_aMapRestartPending, 0, sizeof(s_aMapRestartPending));
++			CvPreGame::setMapRandomSeed(uiMapSeed);
++			CvPreGame::setSyncRandomSeed(uiSyncSeed);
++			PrepareMapRestartTeamRestore();
++			gDLL->RestartGame();
++			return true;
++		}
++	}
++
++	// If the host disappears before it can broadcast CANCEL/COMMIT, a client must
++	// still release its local input lock. The host owns the authoritative 15s timeout;
++	// this longer local failsafe only clears stale client-side UI state.
++	if(!gDLL->IsHost())
++	{
++		bool bClearedStaleRequest = false;
++		for(int iPlayer = 0; iPlayer < MAX_PLAYERS; ++iPlayer)
++		{
++			MapRestartPending& kPending = s_aMapRestartPending[iPlayer];
++			if(kPending.bPending && (DWORD)(timeGetTime() - kPending.dwStartedAt) >= MAP_RESTART_CLIENT_FAILSAFE_MS)
++			{
++				memset(&kPending, 0, sizeof(kPending));
++				bClearedStaleRequest = true;
++			}
++		}
++		if(bClearedStaleRequest)
++		{
++			DLLUI->setDirty(GameData_DIRTY_BIT, true);
++		}
++		return false;
++	}
++	const PlayerTypes eHost = getActivePlayer();
++	if(eHost < 0 || eHost >= MAX_MAJOR_CIVS)
++	{
++		return false;
++	}
++	MapRestartPending& kPending = s_aMapRestartPending[eHost];
++	if(!kPending.bPending || kPending.bDecided)
++	{
++		return false;
++	}
++	bool bDisconnected = false;
++	for(int iPlayer = 0; iPlayer < MAX_PLAYERS; ++iPlayer)
++	{
++		if(kPending.abAwaiting[iPlayer] && !GET_PLAYER((PlayerTypes)iPlayer).isConnected())
++		{
++			bDisconnected = true;
++			break;
++		}
++	}
++	const bool bTimedOut = (DWORD)(timeGetTime() - kPending.dwStartedAt) >= MAP_RESTART_TIMEOUT_MS;
++	if(bDisconnected || bTimedOut)
++	{
++		kPending.bPending = false;
++		kPending.bDecided = true;
++		memset(kPending.abAwaiting, 0, sizeof(kPending.abAwaiting));
++		gDLL->sendGiftUnit(NO_PLAYER, MAP_RESTART_CANCEL_TIMEOUT_MESSAGE);
++		DLLUI->AddMessage(0, CvPreGame::activePlayer(), true, GC.getEVENT_MESSAGE_TIME(),
++		        GetLocalizedText("TXT_KEY_SNOWVE_MAP_RESTART_CANCELLED_TIMEOUT", GET_PLAYER(eHost).getName()).GetCString());
++		DLLUI->setDirty(GameData_DIRTY_BIT, true);
++	}
++	return false;
++}
++
++//	--------------------------------------------------------------------------------
++
++// RestartGame rebuilds the game from pre-game settings. Preserve team assignment
++// already chosen for this session, even when Shuffle Teams is enabled.
++static bool s_bRestoreMapRestartTeams = false;
++static TeamTypes s_aeMapRestartTeams[MAX_CIV_PLAYERS];
++
++void PrepareMapRestartTeamRestore()
++{
++	s_bRestoreMapRestartTeams = true;
++	for(int iPlayer = 0; iPlayer < MAX_CIV_PLAYERS; ++iPlayer)
++	{
++		s_aeMapRestartTeams[iPlayer] = CvPreGame::teamType((PlayerTypes)iPlayer);
++	}
++}
++
++void RestoreMapRestartTeamAssignments()
++{
++	if(!s_bRestoreMapRestartTeams)
++	{
++		return;
++	}
++	for(int iPlayer = 0; iPlayer < MAX_CIV_PLAYERS; ++iPlayer)
++	{
++		CvPreGame::setTeamType((PlayerTypes)iPlayer, s_aeMapRestartTeams[iPlayer]);
++	}
++	s_bRestoreMapRestartTeams = false;
++}
+diff --git a/CvGameCoreDLL_Expansion2/CvMapRestart.h b/CvGameCoreDLL_Expansion2/CvMapRestart.h
+new file mode 100644
+index 0000000..db36e53
+--- /dev/null
++++ b/CvGameCoreDLL_Expansion2/CvMapRestart.h
+@@ -0,0 +1,5 @@
++#pragma once
++
++// Preserve the already-established team assignment across the engine-owned RestartGame path.
++void PrepareMapRestartTeamRestore();
++void RestoreMapRestartTeamAssignments();
+diff --git a/CvGameCoreDLL_Expansion2/_build_gh_actions.vcxproj b/CvGameCoreDLL_Expansion2/_build_gh_actions.vcxproj
+index ec00c1b..16f015b 100644
+--- a/CvGameCoreDLL_Expansion2/_build_gh_actions.vcxproj
++++ b/CvGameCoreDLL_Expansion2/_build_gh_actions.vcxproj
+@@ -167,6 +167,8 @@
+     <ClCompile Include="CvTacticalAI.cpp" />
+     <ClCompile Include="CvTacticalAnalysisMap.cpp" />
+     <ClCompile Include="CvTeam.cpp" />
++    <ClCompile Include="CvMapRestart.cpp" />
++    <ClCompile Include="CvTurnReset.cpp" />
+     <ClCompile Include="CvTechAI.cpp" />
+     <ClCompile Include="CvTechClasses.cpp" />
+     <ClCompile Include="CvTradeClasses.cpp" />
+diff --git a/CvGameCoreDLL_Expansion2/Lua/CvLuaGame.cpp b/CvGameCoreDLL_Expansion2/Lua/CvLuaGame.cpp
+index 051ce3b..1172140 100644
+--- a/CvGameCoreDLL_Expansion2/Lua/CvLuaGame.cpp
++++ b/CvGameCoreDLL_Expansion2/Lua/CvLuaGame.cpp
+@@ -88,6 +88,9 @@ void CvLuaGame::RegisterMembers(lua_State* L)
+ 	Method(GetActiveTeam);
+ 	Method(GetActiveCivilizationType);
+ 	Method(IsNetworkMultiPlayer);
++	Method(CanRestartMap);
++	Method(RequestMapRestart);
++	Method(IsMapRestartPending);
+ 	Method(IsGameMultiPlayer);
+ 	Method(IsTeamGame);
+ 
+@@ -704,6 +707,24 @@ int CvLuaGame::lIsNetworkMultiPlayer(lua_State* L)
+ 	return BasicLuaMethod(L, &CvGame::isNetworkMultiPlayer);
+ }
+ //------------------------------------------------------------------------------
++//bool canRestartMap();
++int CvLuaGame::lCanRestartMap(lua_State* L)
++{
++	return BasicLuaMethod(L, &CvGame::CanRestartMap);
++}
++//------------------------------------------------------------------------------
++//bool requestMapRestart();
++int CvLuaGame::lRequestMapRestart(lua_State* L)
++{
++	return BasicLuaMethod(L, &CvGame::RequestMapRestart);
++}
++//------------------------------------------------------------------------------
++//bool isMapRestartPending();
++int CvLuaGame::lIsMapRestartPending(lua_State* L)
++{
++	return BasicLuaMethod(L, &CvGame::IsMapRestartPending);
++}
++//------------------------------------------------------------------------------
+ //bool isGameMultiPlayer();
+ int CvLuaGame::lIsGameMultiPlayer(lua_State* L)
+ {
+diff --git a/CvGameCoreDLL_Expansion2/Lua/CvLuaGame.h b/CvGameCoreDLL_Expansion2/Lua/CvLuaGame.h
+index ef98f21..c96c639 100644
+--- a/CvGameCoreDLL_Expansion2/Lua/CvLuaGame.h
++++ b/CvGameCoreDLL_Expansion2/Lua/CvLuaGame.h
+@@ -81,6 +81,9 @@ protected:
+ 	static int lGetActiveTeam(lua_State* L);
+ 	static int lGetActiveCivilizationType(lua_State* L);
+ 	static int lIsNetworkMultiPlayer(lua_State* L);
++	static int lCanRestartMap(lua_State* L);
++	static int lRequestMapRestart(lua_State* L);
++	static int lIsMapRestartPending(lua_State* L);
+ 	static int lIsGameMultiPlayer(lua_State* L);
+ 	static int lIsTeamGame(lua_State* L);
+ 

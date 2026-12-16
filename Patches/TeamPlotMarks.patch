@@ -1,0 +1,231 @@
+diff --git a/tmp/ui/InGame.lua b/tmp/ui/InGame.lua
+index b69e583..dadb5eb 100644
+--- a/tmp/ui/InGame.lua
++++ b/tmp/ui/InGame.lua
+@@ -320,49 +320,115 @@ end
+ InterfaceModeMessageHandler[InterfaceModeTypes.INTERFACEMODE_GIFT_TILE_IMPROVEMENT][MouseEvents.LButtonUp] = GiftTileImprovement;
+ InterfaceModeMessageHandler[InterfaceModeTypes.INTERFACEMODE_GIFT_TILE_IMPROVEMENT][MouseEvents.RButtonUp] = GiftTileImprovement;
+ InterfaceModeMessageHandler[InterfaceModeTypes.INTERFACEMODE_GIFT_TILE_IMPROVEMENT][MouseEvents.PointerUp] = GiftTileImprovement;
+--- Map Pings START
+-function PingInputHandler()
+-	local plot = Map.GetPlot( UI.GetMouseOverHex() );
+-	if plot and plot:IsRevealed(Players[Matchmaking:GetLocalID()]:GetTeam(), false) then
+-		local plotX = plot:GetX();
+-		local plotY = plot:GetY();
+-		local product = plotX * 2 ^ 16 + plotY
+-		Network.SendGiftUnit(product, -13)  -- send map ping
++-- Persistent team-only plot marks. Keep the original network Map Ping message
++-- (GiftUnit/-13 and AddMapPing hook); only replace the temporary fade with a toggle.
++local g_LastTeamPlotMarkPlot = -1
++local g_TeamPlotMarks = {}
++local g_MapPingMute = g_MapPingMute or {}
++local g_MapPlotWidth = Map.GetGridSize()
++
++local function ClearTeamPlotMarkHighlights()
++	Events.ClearHexHighlightStyle("Ping")
++	Events.ClearHexHighlightStyle("EditorHexStyle3")
++end
++
++local function RedrawTeamPlotMarks()
++	ClearTeamPlotMarkHighlights()
++	local activePlayerID = Game.GetActivePlayer()
++	if activePlayerID == nil or activePlayerID < 0 or Players[activePlayerID] == nil then
++		return
++	end
++
++	local activeTeamID = Players[activePlayerID]:GetTeam()
++	for iPlotKey, aTeams in pairs(g_TeamPlotMarks) do
++		local setterPlayerID = aTeams[activeTeamID]
++		if setterPlayerID ~= nil and g_MapPingMute[setterPlayerID] ~= true and Players[setterPlayerID] ~= nil then
++			local x = iPlotKey % g_MapPlotWidth
++			local y = math.floor(iPlotKey / g_MapPlotWidth)
++			local colorPrimary, colorSecondary = Players[setterPlayerID]:GetPlayerColors()
++			local hex = ToHexFromGrid(Vector2(x, y))
++			-- Use the same two highlight styles and player colours as the original working ping.
++			Events.SerialEventHexHighlight(hex, true, {x=colorSecondary.x, y=colorSecondary.y, z=colorSecondary.z, w=colorSecondary.w}, "Ping")
++			Events.SerialEventHexHighlight(hex, true, {x=colorPrimary.x, y=colorPrimary.y, z=colorPrimary.z, w=colorPrimary.w}, "EditorHexStyle3")
++		end
+ 	end
+ end
+-function OnMouseMoveHex()
+-	local interfaceMode = UI.GetInterfaceMode();
+-	if interfaceMode == InterfaceModeTypes.INTERFACEMODE_PING then
+-		PingInputHandler()
++
++local function OnNetworkMapPing(playerID, x, y)
++	if playerID == nil or playerID < 0 or playerID >= GameDefines.MAX_MAJOR_CIVS or Players[playerID] == nil then
++		return
++	end
++	local player = Players[playerID]
++	if not player:IsEverAlive() then
++		return
++	end
++	local plot = Map.GetPlot(x, y)
++	if plot == nil or not plot:IsRevealed(player:GetTeam(), false) then
++		return
++	end
++
++	local iPlotKey = y * g_MapPlotWidth + x
++	local eTeam = player:GetTeam()
++	local aTeams = g_TeamPlotMarks[iPlotKey]
++	if aTeams == nil then
++		aTeams = {}
++		g_TeamPlotMarks[iPlotKey] = aTeams
++	end
++
++	-- A second ping on the same plot by any teammate cancels that team's mark.
++	if aTeams[eTeam] ~= nil then
++		aTeams[eTeam] = nil
++	else
++		aTeams[eTeam] = playerID
++	end
++	if next(aTeams) == nil then
++		g_TeamPlotMarks[iPlotKey] = nil
+ 	end
++	RedrawTeamPlotMarks()
+ end
+-Events.SerialEventMouseOverHex.Add( OnMouseMoveHex );
+-
+-g_MapPings = {}
+-local C = {}
+-for i = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+-	if Players[i]:IsEverAlive() then
+-		local col1, col2 = Players[i]:GetPlayerColors()  -- cache player colors
+-		C[i] = {col1, col2}
++
++function PingInputHandler()
++	local plot = Map.GetPlot(UI.GetMouseOverHex())
++	local activePlayerID = Game.GetActivePlayer()
++	local activePlayer = Players[activePlayerID]
++	if plot and activePlayer and plot:IsRevealed(activePlayer:GetTeam(), false) then
++		local iPlotIndex = plot:GetPlotIndex()
++		if iPlotIndex ~= g_LastTeamPlotMarkPlot then
++			g_LastTeamPlotMarkPlot = iPlotIndex
++			-- Keep the exact original payload expected by CvDllNetMessageHandler:
++			-- packed X/Y in eMinor and MOD_MESSAGE_MAP_PING (-13) in iUnitID.
++			local product = plot:GetX() * 2 ^ 16 + plot:GetY()
++			Network.SendGiftUnit(product, -13)
++		end
++	else
++		g_LastTeamPlotMarkPlot = -1
+ 	end
+ end
+-local mw, _ = Map.GetGridSize()
+ 
+-GameEvents.AddMapPing.Add(function(playerID,x,y)
+-	if g_MapPingMute[playerID] ~= true then
+-		g_MapPings[y*mw + x] = {playerID = playerID, x = x, y = y, cache = 40, tick = 2, ended = 0}
++function OnMouseMoveHex()
++	if UI.GetInterfaceMode() == InterfaceModeTypes.INTERFACEMODE_PING then
++		PingInputHandler()
+ 	end
+-end)
++end
++Events.SerialEventMouseOverHex.Add(OnMouseMoveHex)
++
++-- The C++ network handler dispatches the same AddMapPing hook to every client.
++-- No client-only prediction is used: every client builds the same team-scoped state
++-- from the broadcast message and renders only marks for its own team.
++GameEvents.AddMapPing.Add(OnNetworkMapPing)
+ 
+-g_MapPingMute = {}
+ LuaEvents.MapPingMutePlayer.Add(function(_, playerID)
+ 	if g_MapPingMute[playerID] == true then
+ 		g_MapPingMute[playerID] = false
+ 	else
+ 		g_MapPingMute[playerID] = true
+ 	end
++	RedrawTeamPlotMarks()
+ end)
+--- Map Pings END
++
++Events.CameraViewChanged.Add(RedrawTeamPlotMarks)
++Events.GameplaySetActivePlayer.Add(RedrawTeamPlotMarks)
++-- Persistent team-only plot marks END
+ ----------------------------------------------------------------        
+ -- Input handling
+ ----------------------------------------------------------------        
+@@ -908,6 +974,9 @@ function OnInterfaceModeChanged( oldInterfaceMode, newInterfaceMode)
+ 	print("OnInterfaceModeChanged");
+ 	print("oldInterfaceMode: " .. oldInterfaceMode);
+ 	print("newInterfaceMode: " .. newInterfaceMode);
++	if oldInterfaceMode == InterfaceModeTypes.INTERFACEMODE_PING then
++		g_LastTeamPlotMarkPlot = -1
++	end
+ 	if (oldInterfaceMode ~= newInterfaceMode) then
+ 		-- do any cleanup of the old mode
+ 		local oldInterfaceModeHandler = OldInterfaceModeChangeHandler[oldInterfaceMode];
+@@ -915,12 +984,17 @@ function OnInterfaceModeChanged( oldInterfaceMode, newInterfaceMode)
+ 			oldInterfaceModeHandler();
+ 		end
+ 		
+-		-- update the cursor to reflect this mode - these cursor are defined in Civ5CursorInfo.xml
+-		local cursorIndex = GameInfoTypes[GameInfo.InterfaceModes[newInterfaceMode].CursorType];
+-		if cursorIndex then
+-			UIManager:SetUICursor(cursorIndex);
+-		else
++		-- Keep the normal selection cursor while Ping remains the active paint mode.
++		-- The interface mode and original mouse-over/network flow remain unchanged.
++		if newInterfaceMode == InterfaceModeTypes.INTERFACEMODE_PING then
+ 			UIManager:SetUICursor(defaultCursor);
++		else
++			local cursorIndex = GameInfoTypes[GameInfo.InterfaceModes[newInterfaceMode].CursorType];
++			if cursorIndex then
++				UIManager:SetUICursor(cursorIndex);
++			else
++				UIManager:SetUICursor(defaultCursor);
++			end
+ 		end
+ 		
+ 		-- do any setup for the new mode
+@@ -942,6 +1016,10 @@ Events.ActivePlayerTurnEnd.Add( OnActivePlayerTurnEnd );
+ 
+ function OnActivePlayerTurnStart()
+ 	local interfaceMode = UI.GetInterfaceMode();
++	if interfaceMode == InterfaceModeTypes.INTERFACEMODE_PING then
++		UIManager:SetUICursor(defaultCursor);
++		return
++	end
+ 	local cursorIndex = GameInfoTypes[GameInfo.InterfaceModes[interfaceMode].CursorType];
+ 	if cursorIndex then
+ 		UIManager:SetUICursor(cursorIndex);
+@@ -1089,37 +1167,8 @@ Events.SerialEventUnitDestroyed.Add( OnUnitDestroyed );
+ ----------------------------------------------------------------        
+ ----------------------------------------------------------------        
+ function OnUpdate(fDTime)
+--- Map Pings START
+-	local k = 0
+-	local k2 = 0
+-	for i = 0, Map.GetNumPlots() - 1 do
+-		if g_MapPings[i] and g_MapPings[i].ended == 0 then
+-			k = k + 1
+-			local x = i % mw
+-			local y = math.floor(i / mw)
+-			if g_MapPings[i].tick < 0 then
+-				g_MapPings[i].ended = 1
+-				k2 = k2 + 1
+-				Events.SerialEventHexHighlight(ToHexFromGrid{x=x,y}, false, nil, "Ping");
+-				Events.SerialEventHexHighlight(ToHexFromGrid{x=x,y}, false, nil, "EditorHexStyle3");
+-			else
+-				local rtime = math.floor(g_MapPings[i].tick * 20)
+-				if rtime < g_MapPings[i].cache then
+-					local c1 = C[g_MapPings[i].playerID][2]
+-					local c2 = C[g_MapPings[i].playerID][1]
+-					Events.SerialEventHexHighlight(ToHexFromGrid{x=x,y=y}, true, {x=c1.x,y=c1.y,z=c1.z,w=c1.w*g_MapPings[i].cache/40}, "Ping");
+-					Events.SerialEventHexHighlight(ToHexFromGrid{x=x,y=y}, true, {x=c2.x,y=c2.y,z=c2.z,w=c2.w*g_MapPings[i].cache/40}, "EditorHexStyle3");
+-					g_MapPings[i].cache = rtime
+-				end
+-			end
+-			g_MapPings[i].tick = g_MapPings[i].tick - fDTime
+-		end
+-	end
+-	if k == k2 then  -- 2D view fix
+-		Events.ClearHexHighlightStyle("Ping");
+-		Events.ClearHexHighlightStyle("EditorHexStyle3");
+-	end
+--- Map Pings END
++-- Persistent team plot marks are event-driven and do not fade.
++
+ 
+ 	if #alertTable > 0 then
+ 		for i, v in ipairs( alertTable ) do

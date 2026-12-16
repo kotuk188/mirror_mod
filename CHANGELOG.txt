@@ -1,0 +1,65 @@
+Civ5 MP Enhancements Builder 0.7 — consolidated full package
+===============================================================
+- Turn Reset now suppresses capital-loss state, victory-progress reset and
+  capital-loss notification when undoing the founding of the first city.
+  The capital pointer is cleared after PreKill and immediately before the
+  city is removed; the original-capital coordinates are reset when no city
+  remains. Normal capital captures keep their original behavior.
+- Added persistent tile marking through the existing Ping interface mode
+  (default '`' key), without WEVE arrows. A marked tile remains colored until
+  the same tile is marked again to toggle it off.
+- Tile-mark messages are synchronized through the existing GiftUnit mod
+  message. The Lua API exposes only marks whose setter belongs to the active
+  player's team, so opponents do not see the marks.
+- Tile marks are stored in the game save stream and are cleared on a new map.
+- Removed the accidental mark-toggle on entering Ping mode; painting begins
+  when the cursor moves across cells.
+- Split the new tile-mark logic into TeamPlotMarks.patch. Apply-Patches.ps1
+  now validates and applies four patches sequentially in dependency order.
+
+- Replaced the unsafe in-place multiplayer restart sequence (manual CvGame::init/init2, map and graphics refresh) with the engine-owned gDLL->RestartGame() lifecycle after the synchronized human-client COMMIT.
+- Every client defers the engine restart to its next CvGame::update tick; host + AI uses the same path without requiring an AI acknowledgement.
+- Removed the restart-only workarounds that kept CvGameReligions alive across a partial restart. Normal engine teardown now deletes and recreates game subsystems.
+- Split the DLL implementation into CvTurnReset.cpp and CvMapRestart.cpp; the network restart protocol is no longer embedded in the Turn Reset source file.
+- Split the local patch set into MapRestart.patch, TurnReset.patch and UIAndResources.patch. Apply-Patches.ps1 preflights all patches before applying them.
+- Added CvMapRestart.cpp to the legacy VC9 project and supported MSBuild project variants.
+- Fixed Player ZIP assembly to include GameMenu.lua, which contains the in-game Restart menu integration.
+- Preserved the agreed minimap control positions, resource infographic, installer backup/restore and lobby/main-menu label.
+- The multiplayer use of the engine-owned RestartGame entry is still an integration that must be tested in Civ5; this Builder does not include a precompiled DLL.
+
+Civ5 MP Enhancements Builder 0.6
+================================
+- Renamed helper scripts to Install-Module.ps1 and Uninstall-Module.ps1;
+  the BAT launchers and ZIP validation use the new names.
+- Moved multiplayer Map Restart from the minimap toolbar to the native
+  in-game pause menu (Esc), preserving the single-player Restart behavior.
+- AI slots are supported and are not asked to acknowledge the network restart;
+  the host-only path with no remote human clients commits on the next game tick.
+- Reworked the minimap-side toolbar into two columns; post-game statistics
+  are positioned in the right column.
+- Updated the multiplayer lobby header to the same enhancement-patch wording
+  shown on the main menu.
+- Updated Builder validation to require the GameMenu Restart integration
+  and reject the obsolete minimap Restart button.
+
+Civ5 MP Enhancements Builder 0.5
+================================
+- Player ZIP and its root folder now both include the Tournament tag.
+- Installer detects the unique Assets\DLC folder whose name starts with
+  "Tournament Mod"; it reports clear errors for none or multiple matches.
+- Payload files are mapped onto the detected Tournament folder, so a
+  Latin/Cyrillic spelling difference in the tag suffix no longer breaks install.
+- Fixed the font XML error: removed the unavailable TwCenMT28 reference and
+  switched the UI to the Tournament TwCenMT22 font with its existing DDS atlases.
+- Build validation now checks every DDS atlas referenced by UI font GGXML.
+- Installer validates the existing Tournament TwCenMT22 GGXML and atlas files;
+  it leaves the stock Fonts folder untouched.
+
+- Added separate multiplayer Map Restart on the initial turn: host-only button,
+  automatic readiness replies from connected human clients, shared map/sync seeds,
+  lobby fingerprint validation, and 15-second disconnect/response cancellation.
+- Restart reinitializes CvGame and re-runs the selected map script; it does not
+  use the multiplayer-disabled CONTROL_RESTART_GAME or timer-reset controls.
+- Added a client-side stale-request failsafe so an interrupted host cannot leave
+  the restart input lock stuck indefinitely.
+- The map script and existing Turn Reset / resource infographic behavior remain intact.

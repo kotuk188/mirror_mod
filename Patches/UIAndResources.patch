@@ -1,0 +1,1662 @@
+diff --git a/Override/CIV5Units.xml b/Override/CIV5Units.xml
+index 851c11f..83beafa 100644
+--- a/Override/CIV5Units.xml
++++ b/Override/CIV5Units.xml
+@@ -94756,6 +94756,16 @@
+ 			<SupportsSinglePlayer>false</SupportsSinglePlayer> 
+ 			<SupportsMultiplayer>true</SupportsMultiplayer> 
+ 		</Row>
++		<Row>
++			<ID>62</ID>
++			<Type>GAMEOPTION_RESET_TURN_BUTTON</Type>
++			<Description>TXT_KEY_GAME_OPTION_RESET_TURN_BUTTON</Description>
++			<Help>TXT_KEY_GAME_OPTION_RESET_TURN_BUTTON_HELP</Help>
++			<Default>true</Default>
++			<Visible>true</Visible>
++			<SupportsSinglePlayer>true</SupportsSinglePlayer>
++			<SupportsMultiplayer>true</SupportsMultiplayer>
++		</Row>
+ 	</GameOptions> 
+ 
+ 	<Table name="GameSpeed_Turns">
+diff --git a/Override/CIV5Units_Mongol.xml b/Override/CIV5Units_Mongol.xml
+index fc1714f..684d234 100644
+--- a/Override/CIV5Units_Mongol.xml
++++ b/Override/CIV5Units_Mongol.xml
+@@ -2485,7 +2485,7 @@
+ 		</Replace>
+ 		<Replace Tag="TXT_KEY_AD_SETUP_ADVANCED_OPTIONS"> 
+ 			<Text>
+-				[COLOR_POSITIVE_TEXT]FFA6 Tournament Patch {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
++				[COLOR_POSITIVE_TEXT]Патч-надстройка для дуэлей и командных игр {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
+ 			</Text>
+ 		</Replace>
+ 		<Replace Tag="TXT_KEY_AD_SETUP_CITY_STATES"> 
+@@ -51633,7 +51633,7 @@ The second sack of Ulundi is considered by historians to be the definitive end o
+ 		</Replace>
+ 		<Replace Tag="TXT_KEY_GAME_SELECTION_SCREEN"> 
+ 			<Text>
+-				[COLOR_POSITIVE_TEXT]FFA6 Tournament Patch {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
++				[COLOR_POSITIVE_TEXT]Патч-надстройка для дуэлей и командных игр {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
+ 			</Text>
+ 		</Replace>
+ 		<Replace Tag="TXT_KEY_GAME_SETUP_RANDOMIZE"> 
+@@ -86208,7 +86208,7 @@ The ship has weather'd every rack; the prize we sought is won."
+ 		</Replace>
+ 		<Replace Tag="TXT_KEY_MULTIPLAYER_STAGING_ROOM"> 
+ 			<Text>
+-				[COLOR_POSITIVE_TEXT]FFA6 Tournament Patch {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
++				[COLOR_POSITIVE_TEXT]Патч-надстройка для дуэлей и командных игр {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
+ 			</Text>
+ 		</Replace>
+ 		<Replace Tag="TXT_KEY_MULTIPLAYER_STAGING_ROOM_GAME_OPTIONS_TT"> 
+@@ -129106,11 +129106,85 @@ The ship has weather'd every rack; the prize we sought is won."
+ 			</Text>
+ 		</Replace>
+ 		<Replace Tag="TXT_KEY_PATCH_VERSION"> 
+-			<Text>
+-				v12.3a
+-			</Text>
++			<Text>v12.3a</Text>
++		</Replace>
++
++		<Replace Tag="TXT_KEY_SNOWVE_MAP_RESTART_TT">
++			<Text>[COLOR_YELLOW]Restart Map[ENDCOLOR][NEWLINE]Host only. Regenerate the whole map without recreating the lobby. Available only before the first turn has been ended. All connected players must be ready.</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_MAP_RESTART_PENDING">
++			<Text>The host is restarting the map. Waiting for all connected players...</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_MAP_RESTART_FIRST_TURN_ONLY">
++			<Text>[COLOR_NEGATIVE_TEXT]Restart is available only before the first turn is ended.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_MAP_RESTART_CANCELLED">
++			<Text>{1_PlayerName}'s map restart was cancelled because a player's game settings did not match.</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_MAP_RESTART_CANCELLED_TIMEOUT">
++			<Text>{1_PlayerName}'s map restart was cancelled because a player disconnected or did not confirm in 15 seconds.</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_MAP_RESTART_FAILED">
++			<Text>[COLOR_NEGATIVE_TEXT]Map restart failed during map initialization. All players should leave and recreate the game.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_MISMATCH">
++			<Text>{1_PlyrName}'s turn reset differed on this machine; the game may have desynced. Consider reloading.</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_DONE">
++			<Text>[COLOR_POSITIVE_TEXT]{1_PlyrName}[ENDCOLOR] reset their turn ({2_Num} this game).</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_TT">
++			<Text>[COLOR_YELLOW]Reset Turn[ENDCOLOR][NEWLINE]Undo this turn: units return to their starting tiles, deleted units come back, and founded cities, tile work, tile purchases, trade routes and reversible deals are undone. Unavailable while at war, after using a Great Person, spreading religion, killing a barbarian, clearing a camp, or gaining a technology.</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_AT_WAR">
++			<Text>[COLOR_NEGATIVE_TEXT]Not available while at war.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_TURN_OVER">
++			<Text>[COLOR_NEGATIVE_TEXT]Your turn is over or End Turn was pressed (cancel it to reset).[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_NOTHING_TO_RESET">
++			<Text>[COLOR_NEGATIVE_TEXT]Nothing to undo yet.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_TILE_TAKEN">
++			<Text>[COLOR_NEGATIVE_TEXT]Another player now occupies a tile one of your units started on.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_CITY_PURCHASE">
++			<Text>[COLOR_NEGATIVE_TEXT]You bought something in a city founded this turn.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_GREAT_PERSON">
++			<Text>[COLOR_NEGATIVE_TEXT]You used a Great Person this turn.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_RELIGION">
++			<Text>[COLOR_NEGATIVE_TEXT]You spread a religion or removed heresy this turn.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_BARBARIANS">
++			<Text>[COLOR_NEGATIVE_TEXT]You killed a barbarian or cleared a camp this turn.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_PENDING">
++			<Text>{1_PlayerName} is resetting their turn...</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_CANCELLED_MISMATCH">
++			<Text>{1_PlayerName}'s turn reset was cancelled: another player's game differed. Try again, and reload if it keeps happening.</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_CANCELLED_TIMEOUT">
++			<Text>{1_PlayerName}'s turn reset was cancelled: not every player answered in time. Try again.</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_TECH">
++			<Text>[COLOR_NEGATIVE_TEXT]Your team gained a technology this turn.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_DEAL_LOCKED">
++			<Text>[COLOR_NEGATIVE_TEXT]A deal this turn traded a city, made peace or war, or included votes.[ENDCOLOR]</Text>
+ 		</Replace>
+-	</Language_en_US>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_GOLD_SPENT">
++			<Text>[COLOR_NEGATIVE_TEXT]You spent the [ICON_GOLD] Gold from deleting a unit: undoing would leave you in debt.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_GAME_OPTION_RESET_TURN_BUTTON">
++			<Text>Enable Reset Turn</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_GAME_OPTION_RESET_TURN_BUTTON_HELP">
++			<Text>Adds a Reset Turn button beside the minimap. It allows a player to undo actions taken during their current turn, subject to multiplayer confirmation and gameplay restrictions.</Text>
++		</Replace>
++</Language_en_US>
+ 	<Language_DE_DE>
+ 	</Language_DE_DE>
+ 	<Language_ES_ES>
+@@ -137035,25 +137109,81 @@ The ship has weather'd every rack; the prize we sought is won."
+ 		</Row>
+ 		<Replace Tag="TXT_KEY_MULTIPLAYER_STAGING_ROOM"> 
+ 			<Text>
+-				[COLOR_POSITIVE_TEXT]Патч для FFA6 турнира {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
++				[COLOR_POSITIVE_TEXT]Патч-надстройка для дуэлей и командных игр {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
+ 			</Text>
+ 		</Replace>
+ 		<Replace Tag="TXT_KEY_AD_SETUP_ADVANCED_OPTIONS"> 
+ 			<Text>
+-				[COLOR_POSITIVE_TEXT]Патч для FFA6 турнира {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
++				[COLOR_POSITIVE_TEXT]Патч-надстройка для дуэлей и командных игр {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
+ 			</Text>
+ 		</Replace>
+ 		<Replace Tag="TXT_KEY_GAME_SELECTION_SCREEN"> 
+ 			<Text>
+-				[COLOR_POSITIVE_TEXT]Патч для FFA6 турнира {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
++				[COLOR_POSITIVE_TEXT]Патч-надстройка для дуэлей и командных игр {TXT_KEY_PATCH_VERSION}[ENDCOLOR]
+ 			</Text>
+ 		</Replace>
+ 		<Replace Tag="TXT_KEY_PATCH_VERSION"> 
+-			<Text>
+-				v12.3а
+-			</Text>
++			<Text>v12.3a</Text>
++		</Replace>
++
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_MISMATCH">
++			<Text>Откат хода игрока {1_PlyrName} отличается на этом компьютере; возможно, игра рассинхронизировалась. Рекомендуется перезагрузить игру.</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_DONE">
++			<Text>[COLOR_POSITIVE_TEXT]{1_PlyrName}[ENDCOLOR] отменил действия за ход ({2_Num} раз за игру).</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_TT">
++			<Text>[COLOR_YELLOW]Откат хода[ENDCOLOR][NEWLINE]Отменяет действия за текущий ход: возвращает юнитов на исходные клетки, восстанавливает удалённых юнитов, отменяет основание городов, работы на клетках, покупки клеток, торговые маршруты и обратимые сделки. Недоступно во время войны, после использования великого человека, распространения религии, уничтожения варвара, зачистки лагеря или получения технологии.</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_AT_WAR">
++			<Text>[COLOR_NEGATIVE_TEXT]Недоступно во время войны.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_TURN_OVER">
++			<Text>[COLOR_NEGATIVE_TEXT]Ход уже завершён или нажата кнопка завершения хода (отмените завершение, чтобы выполнить откат).[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_NOTHING_TO_RESET">
++			<Text>[COLOR_NEGATIVE_TEXT]Пока нечего отменять.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_TILE_TAKEN">
++			<Text>[COLOR_NEGATIVE_TEXT]Другой игрок занял клетку, на которой в начале хода находился ваш юнит.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_CITY_PURCHASE">
++			<Text>[COLOR_NEGATIVE_TEXT]Вы совершили покупку в городе, основанном в этом ходу.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_GREAT_PERSON">
++			<Text>[COLOR_NEGATIVE_TEXT]В этом ходу вы использовали великого человека.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_RELIGION">
++			<Text>[COLOR_NEGATIVE_TEXT]В этом ходу вы распространяли религию или очищали ересь.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_BARBARIANS">
++			<Text>[COLOR_NEGATIVE_TEXT]В этом ходу вы уничтожили варвара или зачистили лагерь.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_PENDING">
++			<Text>{1_PlayerName} выполняет откат хода...</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_CANCELLED_MISMATCH">
++			<Text>Откат хода игрока {1_PlayerName} отменён: состояние игры у другого игрока отличается. Попробуйте ещё раз; если ошибка повторится, перезагрузите игру.</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_CANCELLED_TIMEOUT">
++			<Text>Откат хода игрока {1_PlayerName} отменён: не все игроки успели подтвердить его. Попробуйте ещё раз.</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_TECH">
++			<Text>[COLOR_NEGATIVE_TEXT]Ваша команда получила технологию в этом ходу.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_DEAL_LOCKED">
++			<Text>[COLOR_NEGATIVE_TEXT]В этой сделке передавался город, заключался мир или объявлялась война либо использовались голоса.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_SNOWVE_TURN_RESET_GOLD_SPENT">
++			<Text>[COLOR_NEGATIVE_TEXT]Вы потратили золото, полученное за удаление юнита: откат привёл бы к отрицательному балансу.[ENDCOLOR]</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_GAME_OPTION_RESET_TURN_BUTTON">
++			<Text>Разрешить откат хода</Text>
++		</Replace>
++		<Replace Tag="TXT_KEY_GAME_OPTION_RESET_TURN_BUTTON_HELP">
++			<Text>Добавляет кнопку отката хода рядом с мини-картой. Позволяет игроку отменить действия, выполненные в течение текущего хода, с подтверждением остальных участников сетевой игры и с учётом игровых ограничений.</Text>
+ 		</Replace>
+-	</Language_RU_RU>
++</Language_RU_RU>
+ 	<Language_ZH_Hant_HK>
+ 	</Language_ZH_Hant_HK>
+ 
+diff --git a/tmp/ui/Art/DC45_SnowveMapInfo.dds b/tmp/ui/Art/DC45_SnowveMapInfo.dds
+new file mode 100644
+index 0000000000000000000000000000000000000000..79073e74a2462b06b2d1b31d96c2019c3c90153e
+GIT binary patch
+literal 32528
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/tmp/ui/Art/DC45_SnowveTurnReset.dds b/tmp/ui/Art/DC45_SnowveTurnReset.dds
+new file mode 100644
+index 0000000000000000000000000000000000000000..181a8e7b4ac064a713e8e7b873a26293fbde158e
+GIT binary patch
+literal 32528
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/tmp/ui/GameMenu.lua b/tmp/ui/GameMenu.lua
+index 8b3b2f3..2b5be3e 100644
+--- a/tmp/ui/GameMenu.lua
++++ b/tmp/ui/GameMenu.lua
+@@ -99,7 +99,17 @@ Controls.MainMenuButton:RegisterCallback( Mouse.eLClick, OnMainMenu );
+ 
+ function OnRestartGame()
+ 	if(Game ~= nil) then
+-		Game.DoControl(ControlTypes.CONTROL_RESTART_GAME);
++		if(Game.IsNetworkMultiPlayer()) then
++			-- In multiplayer, use the synchronized map restart instead of the
++			-- single-player engine restart (which is disabled by the DLL).
++			if(Matchmaking.IsHost() and Game.CanRestartMap()) then
++				if(Game.RequestMapRestart()) then
++					OnReturn();
++				end
++			end
++		else
++			Game.DoControl(ControlTypes.CONTROL_RESTART_GAME);
++		end
+ 	end
+ end
+ Controls.RestartGameButton:RegisterCallback(Mouse.eLClick, OnRestartGame);
+@@ -172,9 +182,22 @@ function OnShowHide( isHide, isInit )
+ 	local bShowRetire = Game and (not isTutorialOrMultiplayer) and (Game.GetGameTurn() > startTurn);
+ 	bShowRetire = false;
+ 	
+-	local bCanRestart = (Game and not isTutorialOrMultiplayer and not isScenario and Game.CanDoControl(ControlTypes.CONTROL_RESTART_GAME));
++	-- Single-player keeps the native Restart behavior. In network multiplayer,
++	-- only the host sees the synchronized map-restart command, and only while
++	-- the initial turn is still untouched. Other multiplayer modes stay hidden.
++	local bCanRestart = false;
++	if(Game and not Game.IsStaticTutorialActive() and not isScenario) then
++		if(Game.IsNetworkMultiPlayer()) then
++			bCanRestart = Matchmaking.IsHost() and Game.CanRestartMap();
++		elseif(not Game.IsGameMultiPlayer()) then
++			bCanRestart = Game.CanDoControl(ControlTypes.CONTROL_RESTART_GAME);
++		end
++	end
+ 	
+ 	Controls.RestartGameButton:SetHide(not bCanRestart);
++	if(Game and Game.IsNetworkMultiPlayer()) then
++		Controls.RestartGameButton:SetToolTipString(Locale.ConvertTextKey("TXT_KEY_SNOWVE_MAP_RESTART_TT"));
++	end
+ 	Controls.QuickSaveButton:SetHide(bDisableQuickSave);
+ 	Controls.LoadGameButton:SetHide(bHideLoadGameOption);
+ 	Controls.SaveGameButton:SetHide(bHideSaveGameOption);
+diff --git a/tmp/ui/InGame.lua b/tmp/ui/InGame.lua
+index c3880c2..b69e583 100644
+--- a/tmp/ui/InGame.lua
++++ b/tmp/ui/InGame.lua
+@@ -1376,3 +1376,5 @@ for addin in Modding.GetActivatedModEntryPoints("InGameUIAddin") do
+ 	
+ 	table.insert(g_uiAddins, ContextPtr:LoadNewContext(path));
+ end
++
++ContextPtr:LoadNewContext("ResourceInfographic")
+diff --git a/tmp/ui/InGame.xml b/tmp/ui/InGame.xml
+index a6658d8..2acc1af 100644
+--- a/tmp/ui/InGame.xml
++++ b/tmp/ui/InGame.xml
+@@ -115,4 +115,5 @@ for EUI & Vanilla UI -->
+ 			</SlideAnim>
+ 		</WorldAnchor>
+ 	</Instance>
++	<LuaContext FileName="SnowveTurnResetLock" ID="SnowveTurnResetLock" Hidden="1"/>
+ </Context>
+diff --git a/tmp/ui/MiniMapPanel.lua b/tmp/ui/MiniMapPanel.lua
+index b8b80c6..41e632c 100644
+--- a/tmp/ui/MiniMapPanel.lua
++++ b/tmp/ui/MiniMapPanel.lua
+@@ -93,6 +93,12 @@ function OnPauseTurnTimer()
+ end
+ Controls.ResetTurnTimerButton:RegisterCallback( Mouse.eRClick, OnPauseTurnTimer );
+ 
++-- Whole-map resource distribution and west/east deposit comparison.
++Controls.ResourceAuditButton:RegisterCallback(Mouse.eLClick, function()
++    LuaEvents.SnowveResourceInfographicOpen();
++end);
++Controls.ResourceAuditButton:SetToolTipString("Сводка ресурсов на карте");
++
+ if(not Game.IsOption("GAMEOPTION_END_TURN_TIMER_ENABLED")) then
+ 	Controls.ResetTurnTimerButton:SetHide(true);
+ end
+@@ -879,6 +885,12 @@ end
+ Controls.StreamerViewButtonClose:RegisterCallback( Mouse.eLClick, OnStreamerViewHide );
+ 
+ -- there is no API to change SlideAnim Start/End properties, so we reset animations manually based on labels width
++-- Reset Turn polling shares this existing update callback; do not replace ContextPtr:SetUpdate below.
++local g_bTurnResetSent = false;
++local g_bTurnResetSeenPending = false;
++local g_fTurnResetSentAge = 0;
++local g_fTurnResetPoll = 0;
++local UpdateTurnResetButton;
+ function OnUpdate(fTime)
+ 	if g_bShow == true then
+ 		g_UpdatePoliciesSecondsElapsed = g_UpdatePoliciesSecondsElapsed + fTime;
+@@ -904,6 +916,18 @@ function OnUpdate(fTime)
+ 			Controls.StreamerWondersText:SetOffsetX(540 + 5540 * g_SliderSecondsElapsed / 100);
+ 		end
+ 	end
++
++	fTime = fTime or 0;
++	if g_bTurnResetSent then
++		g_fTurnResetSentAge = g_fTurnResetSentAge + fTime;
++	end
++	g_fTurnResetPoll = g_fTurnResetPoll + fTime;
++	if g_fTurnResetPoll >= 0.5 then
++		g_fTurnResetPoll = 0;
++		if UpdateTurnResetButton ~= nil then
++			UpdateTurnResetButton();
++		end
++	end
+ end
+ 
+ GameEvents.PlayerAdoptPolicyBranch.Add(UpdateStreamerView);
+@@ -922,4 +946,102 @@ ContextPtr:SetUpdate(OnUpdate)
+ 
+ --print('policies cycle:', g_UpdatePoliciesCycle)
+ --print('religion cycle:', g_UpdateReligionCycle)
+---print('wonders cycle:', g_UpdateWondersCycle)
+\ No newline at end of file
++--print('wonders cycle:', g_UpdateWondersCycle)
++
++
++----------------------------------------------------------------
++-- Reset Turn (separate from Reset Turn Timer).
++-- The DLL records this player's actions and coordinates a multiplayer
++-- confirmation before applying the rollback on every connected client.
++----------------------------------------------------------------
++local TURN_RESET_REASONS = {
++	[2] = "TXT_KEY_SNOWVE_TURN_RESET_AT_WAR",
++	[3] = "TXT_KEY_SNOWVE_TURN_RESET_TURN_OVER",
++	[4] = "TXT_KEY_SNOWVE_TURN_RESET_NOTHING_TO_RESET",
++	[5] = "TXT_KEY_SNOWVE_TURN_RESET_TILE_TAKEN",
++	[6] = "TXT_KEY_SNOWVE_TURN_RESET_CITY_PURCHASE",
++	[7] = "TXT_KEY_SNOWVE_TURN_RESET_DEAL_LOCKED",
++	[9] = "TXT_KEY_SNOWVE_TURN_RESET_GREAT_PERSON",
++	[10] = "TXT_KEY_SNOWVE_TURN_RESET_RELIGION",
++	[11] = "TXT_KEY_SNOWVE_TURN_RESET_BARBARIANS",
++	[12] = "TXT_KEY_SNOWVE_TURN_RESET_TECH",
++	[13] = "TXT_KEY_SNOWVE_TURN_RESET_GOLD_SPENT",
++};
++local g_iTurnResetBlocker = nil;
++local TURN_RESET_ECHO_SECONDS = 10;
++
++UpdateTurnResetButton = function()
++	local iPlayer = Game.GetActivePlayer();
++	local pPlayer = Players[iPlayer];
++	local bIsObserver = PreGame.GetSlotStatus(iPlayer) == SlotStatus.SS_OBSERVER;
++
++	if bIsObserver or pPlayer == nil or not pPlayer:IsAlive()
++		or not Game.IsOption("GAMEOPTION_RESET_TURN_BUTTON") then
++		Controls.TurnResetButton:SetHide(true);
++		g_iTurnResetBlocker = nil;
++		return;
++	end
++
++	local iBlocker = pPlayer:GetTurnResetBlocker();
++	if iBlocker == 8 then -- GAME OPTION / DLL says this mechanic is disabled.
++		Controls.TurnResetButton:SetHide(true);
++		g_iTurnResetBlocker = nil;
++		return;
++	end
++
++	Controls.TurnResetButton:SetHide(false);
++	local bPending = pPlayer.IsTurnResetPending ~= nil and pPlayer:IsTurnResetPending();
++	if g_bTurnResetSent then
++		if bPending then
++			g_bTurnResetSeenPending = true;
++		elseif g_bTurnResetSeenPending or g_fTurnResetSentAge >= TURN_RESET_ECHO_SECONDS then
++			g_bTurnResetSent = false;
++		end
++	end
++	if bPending or g_bTurnResetSent then
++		iBlocker = -1;
++	end
++
++	if iBlocker == g_iTurnResetBlocker then
++		return;
++	end
++	g_iTurnResetBlocker = iBlocker;
++	Controls.TurnResetButton:SetDisabled(iBlocker ~= 0);
++	local sTip = Locale.ConvertTextKey("TXT_KEY_SNOWVE_TURN_RESET_TT");
++	if TURN_RESET_REASONS[iBlocker] then
++		sTip = sTip .. "[NEWLINE][NEWLINE]" .. Locale.ConvertTextKey(TURN_RESET_REASONS[iBlocker]);
++	elseif iBlocker == -1 then
++		sTip = sTip .. "[NEWLINE][NEWLINE]" .. Locale.ConvertTextKey("TXT_KEY_SNOWVE_TURN_RESET_PENDING", pPlayer:GetName());
++	end
++	Controls.TurnResetButton:SetToolTipString(sTip);
++end
++
++Controls.TurnResetButton:RegisterCallback(Mouse.eLClick, function()
++	local pPlayer = Players[Game.GetActivePlayer()];
++	if pPlayer ~= nil and not g_bTurnResetSent
++		and pPlayer:GetTurnResetBlocker() == 0
++		and not (pPlayer.IsTurnResetPending ~= nil and pPlayer:IsTurnResetPending()) then
++		g_bTurnResetSent = true;
++		g_bTurnResetSeenPending = false;
++		g_fTurnResetSentAge = 0;
++		-- Request checksum is compared by the other clients before commit.
++		Network.SendGiftUnit(-1, -1000 - pPlayer:GetTurnResetFingerprint());
++		UpdateTurnResetButton();
++	end
++end);
++
++Events.SerialEventGameDataDirty.Add(UpdateTurnResetButton);
++Events.SerialEventUnitInfoDirty.Add(UpdateTurnResetButton);
++Events.ActivePlayerTurnStart.Add(UpdateTurnResetButton);
++Events.ActivePlayerTurnEnd.Add(UpdateTurnResetButton);
++Events.RemotePlayerTurnEnd.Add(UpdateTurnResetButton);
++Events.WarStateChanged.Add(UpdateTurnResetButton);
++Events.GameplaySetActivePlayer.Add(function()
++	g_iTurnResetBlocker = nil;
++	g_bTurnResetSent = false;
++	g_bTurnResetSeenPending = false;
++	UpdateTurnResetButton();
++end);
++UpdateTurnResetButton();
++
++-- Turn Reset polling runs inside the existing OnUpdate callback above.
+diff --git a/tmp/ui/MiniMapPanel.xml b/tmp/ui/MiniMapPanel.xml
+index 21cc23c..8a2c9ba 100644
+--- a/tmp/ui/MiniMapPanel.xml
++++ b/tmp/ui/MiniMapPanel.xml
+@@ -51,40 +51,43 @@
+ 	</Stack>
+ 	<Image Anchor="R,B"  Offset="337,0" Texture="assets\UI\Art\WorldView\BottomRight128x224.dds" Size="128.224" />
+ 
+-	<Stack Anchor="R,B" Offset="346,1" Padding="0" StackGrowth="Top" >
++	<!-- Compact two-column action toolbar, immediately to the left of the minimap. -->
++	<Grid Anchor="R,B" Offset="363,1" Size="96,192" Color="0,0,0,0" ID="MinimapActionToolbar" >
+ 
+-		<Button ConsumeMouseOver="1" Anchor="C,T" Offset="0,0" Size="45.45" Texture="assets\UI\Art\Icons\MainStrategicButton.dds" ID="StrategicViewButton" Hidden="0" ToolTip="TXT_KEY_POP_STRATEGIC_VIEW_TT" >
++		<Button ConsumeMouseOver="1" Anchor="L,T" Offset="48,144" Size="45.45" Texture="assets\UI\Art\Icons\MainStrategicButton.dds" ID="StrategicViewButton" Hidden="0" ToolTip="TXT_KEY_POP_STRATEGIC_VIEW_TT" >
+ 			<ShowOnMouseOver>
+ 				<Image Anchor="C,C" Offset="0,0" Size="45.45" Texture="assets\UI\Art\Icons\MainStrategicButton.dds" ID="StrategicMO" />
+-				<AlphaAnim Anchor="C,C" Offset="0,0" Size="45.45"  TextureOffset="0.0" Texture="assets\UI\Art\Icons\MainStrategicButtonHL.dds" ID="StrategicHL"  Pause="0" Cycle="Bounce" Speed="2" AlphaStart="0.95" AlphaEnd="0.55"/>
++				<AlphaAnim Anchor="C,C" Offset="0,0" Size="45.45" TextureOffset="0.0" Texture="assets\UI\Art\Icons\MainStrategicButtonHL.dds" ID="StrategicHL" Pause="0" Cycle="Bounce" Speed="2" AlphaStart="0.95" AlphaEnd="0.55"/>
+ 			</ShowOnMouseOver>
+ 		</Button>
+ 
+-		<Button ConsumeMouseOver="1" Anchor="C,T" Size="45.45" Texture="assets\UI\Art\Notification\NotificationNotes.dds" ID="MapOptionsButton" ToolTip="TXT_KEY_STRAT_MAP_OPTIONS_TT" Hidden="0" >
++		<Button ConsumeMouseOver="1" Anchor="L,T" Offset="48,96" Size="45.45" Texture="assets\UI\Art\Notification\NotificationNotes.dds" ID="MapOptionsButton" ToolTip="TXT_KEY_STRAT_MAP_OPTIONS_TT" Hidden="0" >
+ 			<ShowOnMouseOver>
+ 				<Image Anchor="R,T" Offset="0,0" Size="45.45" Texture="assets\UI\Art\Notification\NotificationNotes.dds" />
+-				<AlphaAnim Anchor="R,T" Offset="0,0" Size="45.45"  TextureOffset="0.0" Texture="assets\UI\Art\Notification\NotificationNotesHL.dds"  Pause="0" Cycle="Bounce" Speed="2" AlphaStart="0.95" AlphaEnd="0.55"/>
++				<AlphaAnim Anchor="R,T" Offset="0,0" Size="45.45" TextureOffset="0.0" Texture="assets\UI\Art\Notification\NotificationNotesHL.dds" Pause="0" Cycle="Bounce" Speed="2" AlphaStart="0.95" AlphaEnd="0.55"/>
+ 			</ShowOnMouseOver>
+ 		</Button>
+ 
+-		<Button ConsumeMouseOver="1" Anchor="C,T" Size="45.45" Texture="assets/UI/Art/Icons/MainOpen.dds" ID="StreamerViewButtonClose" ToolTip="TXT_KEY_TOGGLE_STREAMER_PANEL_CLOSE" Hidden="true" >
++		<Button ConsumeMouseOver="1" Anchor="L,T" Offset="0,144" Size="45.45" Texture="assets/UI/Art/Icons/MainOpen.dds" ID="StreamerViewButtonClose" ToolTip="TXT_KEY_TOGGLE_STREAMER_PANEL_CLOSE" Hidden="true" >
+ 			<ShowOnMouseOver>
+ 				<Image Anchor="R,T" Offset="0,0" Size="45.45" Texture="assets/UI/Art/Icons/MainOpen.dds" ID="StreamerViewOpenImage" />
+-				<AlphaAnim Anchor="R,T" Offset="0,0" Size="45.45"  TextureOffset="0.0" Texture="assets/UI/Art/Icons/MainOpenHL.dds"  Pause="0" Cycle="Bounce" Speed="2" AlphaStart="0.95" AlphaEnd="0.55" ID="StreamerViewOpenAlpha" />
++				<AlphaAnim Anchor="R,T" Offset="0,0" Size="45.45" TextureOffset="0.0" Texture="assets/UI/Art/Icons/MainOpenHL.dds" ID="StreamerViewOpenAlpha" Pause="0" Cycle="Bounce" Speed="2" AlphaStart="0.95" AlphaEnd="0.55" />
+ 			</ShowOnMouseOver>
+ 		</Button>
+ 
+-		<Button ConsumeMouseOver="1" Anchor="C,T" Size="45.45" Texture="assets\UI\Art\Icons\MainClose.dds" ID="StreamerViewButtonOpen" ToolTip="TXT_KEY_TOGGLE_STREAMER_PANEL_OPEN" >
++		<Button ConsumeMouseOver="1" Anchor="L,T" Offset="0,144" Size="45.45" Texture="assets\UI\Art\Icons\MainClose.dds" ID="StreamerViewButtonOpen" ToolTip="TXT_KEY_TOGGLE_STREAMER_PANEL_OPEN" >
+ 			<ShowOnMouseOver>
+ 				<Image Anchor="R,T" Offset="0,0" Size="45.45" Texture="assets\UI\Art\Icons\MainClose.dds" ID="StreamerViewOpenImage" />
+-				<AlphaAnim Anchor="R,T" Offset="0,0" Size="45.45"  TextureOffset="0.0" Texture="assets\UI\Art\Icons\MainCloseHL.dds"  Pause="0" Cycle="Bounce" Speed="2" AlphaStart="0.95" AlphaEnd="0.55" ID="StreamerViewOpenAlpha" />
++				<AlphaAnim Anchor="R,T" Offset="0,0" Size="45.45" TextureOffset="0.0" Texture="assets\UI\Art\Icons\MainCloseHL.dds" ID="StreamerViewOpenAlpha" Pause="0" Cycle="Bounce" Speed="2" AlphaStart="0.95" AlphaEnd="0.55" />
+ 			</ShowOnMouseOver>
+ 		</Button>
+ 
+-		<Button ConsumeMouseOver="1" Anchor="C,T" Size="45.45" Texture="DC45_ResetTurnTimerButtonImage.dds" ID="ResetTurnTimerButton" ToolTip="TXT_KEY_RESET_TURN_TIMER" >
+-		</Button>
++		<Button ConsumeMouseOver="1" Anchor="L,T" Offset="48,48" Size="45.45" Texture="DC45_ResetTurnTimerButtonImage.dds" ID="ResetTurnTimerButton" ToolTip="TXT_KEY_RESET_TURN_TIMER" />
++		<Button ConsumeMouseOver="1" Anchor="L,T" Offset="0,48" Size="45.45" Texture="DC45_SnowveTurnReset.dds" ID="TurnResetButton" ToolTip="TXT_KEY_SNOWVE_TURN_RESET_TT" />
++		<Button ConsumeMouseOver="1" Anchor="L,T" Offset="0,96" Size="45.45" Texture="DC45_SnowveMapInfo.dds" ID="ResourceAuditButton" ToolTip="Сводка ресурсов на карте" />
+ 
+-		<Button ConsumeMouseOver="1" Anchor="C,T" Size="45.45" ID="VictoryScreenButton" ToolTip="TXT_KEY_OPEN_VICTORY_SCREEN" >
++		<!-- Post-game statistics button: right column, below the six live-game actions. -->
++		<Button ConsumeMouseOver="1" Anchor="L,T" Offset="48,0" Size="45.45" ID="VictoryScreenButton" ToolTip="TXT_KEY_OPEN_VICTORY_SCREEN" >
+ 			<HideOnMouseOver>
+ 				<Image Anchor="C,C" Offset="0,0" Size="45.45" Texture="45x45baseframe.dds" />
+ 			</HideOnMouseOver>
+@@ -94,10 +97,7 @@
+ 			<AlphaAnim Anchor="C,C" Offset="0,0" Size="128.128" TextureOffset="0.0" Texture="trophyglow.dds" Cycle="Bounce" Speed="0.5" AlphaStart="0.75" AlphaEnd="0.25"/>
+ 			<Image Anchor="C,C" Offset="1,-2" Size="64.64" Texture="capitalstar.dds" />
+ 		</Button>
+-
+-	</Stack>
+-
+-
++	</Grid>
+ 
+ 	<Grid Size="355,276" Anchor="R,B" Offset="-8,-39" Color="White.255" Style="Grid9DetailSix140" >
+ 
+diff --git a/tmp/ui/ResourceInfographic.lua b/tmp/ui/ResourceInfographic.lua
+new file mode 100644
+index 0000000..f8003cd
+--- /dev/null
++++ b/tmp/ui/ResourceInfographic.lua
+@@ -0,0 +1,179 @@
++include("InstanceManager")
++
++local RESOURCE_CATEGORIES = {
++    -- Show luxuries first: these are the most important balance indicator on a mirror map.
++    {
++        usage = ResourceUsageTypes.RESOURCEUSAGE_LUXURY,
++        key = "luxury",
++        title = "Редкие ресурсы"
++    },
++    {
++        usage = ResourceUsageTypes.RESOURCEUSAGE_STRATEGIC,
++        key = "strategic",
++        title = "Стратегические ресурсы"
++    },
++    {
++        usage = ResourceUsageTypes.RESOURCEUSAGE_BONUS,
++        key = "bonus",
++        title = "Бонусные ресурсы"
++    }
++}
++
++local g_CategoryByUsage = {}
++for _, category in ipairs(RESOURCE_CATEGORIES) do
++    g_CategoryByUsage[category.usage] = category
++    category.resources = {}
++    category.uniqueTypes = 0
++    category.depositCount = 0
++end
++
++local g_CategoryIM = InstanceManager:new("ResourceCategory", "Root", Controls.RowsStack)
++local g_ResourceIM = InstanceManager:new("ResourceRow", "Root", Controls.RowsStack)
++
++local function BuildResourceIndex()
++    local resourcesByID = {}
++
++    for resource in GameInfo.Resources() do
++        local usage = Game.GetResourceUsageType(resource.ID)
++        local category = g_CategoryByUsage[usage]
++        if category then
++            local item = {
++                id = resource.ID,
++                name = (resource.IconString or "") .. " " .. Locale.ConvertTextKey(resource.Description),
++                count = 0,
++                sideCount = 0,
++                west = 0,
++                east = 0,
++                category = category
++            }
++            resourcesByID[resource.ID] = item
++        end
++    end
++
++    local mapWidth = Map.GetGridSize()
++    if not mapWidth or mapWidth <= 0 then
++        mapWidth = 0
++    end
++
++    -- GetResourceType() without a Team argument deliberately returns the
++    -- underlying map resource, not the resource currently revealed to a team.
++    -- This screen is intended for comparing the complete map layout.
++    for plotIndex = 0, Map.GetNumPlots() - 1 do
++        local plot = Map.GetPlotByIndex(plotIndex)
++        if plot then
++            local resourceID = plot:GetResourceType()
++            local item = resourcesByID[resourceID]
++            if item then
++                item.count = item.count + 1
++                if plot:GetX() < math.floor(mapWidth / 2) then
++                    item.west = item.west + 1
++                else
++                    item.east = item.east + 1
++                end
++            end
++        end
++    end
++
++    for _, item in pairs(resourcesByID) do
++        if item.count > 0 then
++            -- The map is mirrored. Display the number of deposits on one side, not both sides combined.
++            -- West/East columns keep the measured count for each corresponding half.
++            item.sideCount = math.floor(item.count / 2)
++            local category = item.category
++            category.uniqueTypes = category.uniqueTypes + 1
++            category.depositCount = category.depositCount + item.sideCount
++            table.insert(category.resources, item)
++        end
++    end
++
++    for _, category in ipairs(RESOURCE_CATEGORIES) do
++        table.sort(category.resources, function(a, b)
++            if a.sideCount ~= b.sideCount then
++                return a.sideCount > b.sideCount
++            end
++            return a.name < b.name
++        end)
++    end
++end
++
++local function AddCategoryRow(category)
++    local instance = g_CategoryIM:GetInstance()
++    instance.CategoryName:SetText(category.title)
++    instance.CategoryTotals:SetText(string.format(
++        "%d типов / %d месторождений",
++        category.uniqueTypes,
++        category.depositCount
++    ))
++end
++
++local function AddResourceRow(item)
++    local instance = g_ResourceIM:GetInstance()
++    instance.ResourceName:SetText(item.name)
++    instance.TotalCount:SetText(tostring(item.sideCount))
++    instance.WestCount:SetText(tostring(item.west))
++    instance.EastCount:SetText(tostring(item.east))
++end
++
++local function UpdateDisplay()
++    for _, category in ipairs(RESOURCE_CATEGORIES) do
++        category.uniqueTypes = 0
++        category.depositCount = 0
++        category.resources = {}
++    end
++
++    BuildResourceIndex()
++    g_CategoryIM:ResetInstances()
++    g_ResourceIM:ResetInstances()
++
++    local totalTypes = 0
++    local totalDeposits = 0
++
++    for _, category in ipairs(RESOURCE_CATEGORIES) do
++        if category.uniqueTypes > 0 then
++            AddCategoryRow(category)
++            for _, item in ipairs(category.resources) do
++                AddResourceRow(item)
++            end
++        end
++        totalTypes = totalTypes + category.uniqueTypes
++        totalDeposits = totalDeposits + category.depositCount
++    end
++
++    Controls.TotalsSummary:SetText(string.format(
++        "На одну половину: %d типов ресурсов, %d месторождений",
++        totalTypes,
++        totalDeposits
++    ))
++
++    Controls.RowsStack:CalculateSize()
++    Controls.RowsStack:ReprocessAnchoring()
++    Controls.RowsScroll:CalculateInternalSize()
++    Controls.RowsScroll:ReprocessAnchoring()
++end
++
++local function OnClose()
++    UIManager:DequeuePopup(ContextPtr)
++end
++Controls.CloseButton:RegisterCallback(Mouse.eLClick, OnClose)
++
++-- Loaded once from UI/InGame.lua, following the same lifecycle as SnowveMapInfo.
++LuaEvents.SnowveResourceInfographicOpen.Add(function()
++    UIManager:QueuePopup(ContextPtr, PopupPriority.OptionsMenu)
++end)
++ContextPtr:SetHide(true)
++
++local function InputHandler(uiMsg, wParam, lParam)
++    if uiMsg == KeyEvents.KeyDown and wParam == Keys.VK_ESCAPE then
++        OnClose()
++        return true
++    end
++    return false
++end
++ContextPtr:SetInputHandler(InputHandler)
++
++local function ShowHideHandler(isHide)
++    if not isHide then
++        UpdateDisplay()
++    end
++end
++ContextPtr:SetShowHideHandler(ShowHideHandler)
+diff --git a/tmp/ui/ResourceInfographic.xml b/tmp/ui/ResourceInfographic.xml
+new file mode 100644
+index 0000000..eef8e5d
+--- /dev/null
++++ b/tmp/ui/ResourceInfographic.xml
+@@ -0,0 +1,61 @@
++<?xml version="1.0" encoding="utf-8"?>
++<Context ColorSet="Beige_Black" Font="TwCenMT18" FontStyle="Shadow">
++    <Grid Anchor="C,C" Size="850,620" Style="Grid9DetailFive140" ConsumeMouse="1" ID="MainFrame">
++        <Label Anchor="C,T" Offset="0,18" Font="TwCenMT22" ID="Title" String="Сводка ресурсов карты" />
++        <Label Anchor="C,T" Offset="0,58" Font="TwCenMT18" ID="TotalsSummary" String="На одну половину: 0 типов ресурсов, 0 месторождений" />
++
++        <Grid Anchor="L,T" Offset="36,104" Size="778,32" Style="WindowGrid">
++            <Stack Anchor="L,C" Offset="0,0" StackGrowth="Right" Padding="0">
++                <Box Size="430,30" Color="White.0">
++                    <Label Anchor="L,C" Offset="12,0" Font="TwCenMT18" String="Ресурс" />
++                </Box>
++                <Box Size="110,30" Color="White.0">
++                    <Label Anchor="C,C" Font="TwCenMT18" String="На одну половину" />
++                </Box>
++                <Box Size="110,30" Color="White.0">
++                    <Label Anchor="C,C" Font="TwCenMT18" String="Запад" />
++                </Box>
++                <Box Size="110,30" Color="White.0">
++                    <Label Anchor="C,C" Font="TwCenMT18" String="Восток" />
++                </Box>
++            </Stack>
++        </Grid>
++
++        <ScrollPanel Anchor="L,T" Offset="36,144" Size="778,390" Vertical="1" AutoScrollBar="1" ID="RowsScroll">
++            <Stack Anchor="L,T" StackGrowth="Bottom" Padding="0" ID="RowsStack" />
++            <ScrollBar Anchor="R,T" Offset="0,18" Style="VertSlider" Length="350" ID="ScrollBar" />
++            <UpButton Anchor="R,T" Offset="0,0" Style="ScrollBarUp" ID="UpButton" />
++            <DownButton Anchor="R,B" Offset="-18,1" Style="ScrollBarDown" ID="DownButton" />
++        </ScrollPanel>
++
++        <GridButton Anchor="C,B" Offset="0,-24" Style="SmallButton" Size="150,32" ID="CloseButton">
++            <Label Anchor="C,C" Font="TwCenMT18" String="TXT_KEY_CLOSE" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" />
++        </GridButton>
++    </Grid>
++
++    <Instance Name="ResourceCategory">
++        <Box Size="760,30" Color="Black.48" ID="Root">
++            <Label Anchor="L,C" Offset="12,0" Font="TwCenMT20" ID="CategoryName" ColorSet="Beige_Black" />
++            <Label Anchor="R,C" Offset="-12,0" Font="TwCenMT16" ID="CategoryTotals" ColorSet="Beige_Black" />
++        </Box>
++    </Instance>
++
++    <Instance Name="ResourceRow">
++        <Box Size="760,26" Color="White.0" ID="Root">
++            <Stack Anchor="L,C" Offset="0,0" StackGrowth="Right" Padding="0">
++                <Box Size="430,26" Color="White.0">
++                    <Label Anchor="L,C" Offset="22,0" Font="TwCenMT18" ID="ResourceName" />
++                </Box>
++                <Box Size="110,26" Color="White.0">
++                    <Label Anchor="C,C" Font="TwCenMT18" ID="TotalCount" />
++                </Box>
++                <Box Size="110,26" Color="White.0">
++                    <Label Anchor="C,C" Font="TwCenMT18" ID="WestCount" />
++                </Box>
++                <Box Size="110,26" Color="White.0">
++                    <Label Anchor="C,C" Font="TwCenMT18" ID="EastCount" />
++                </Box>
++            </Stack>
++        </Box>
++    </Instance>
++</Context>
+diff --git a/tmp/ui/SnowveTurnResetLock.lua b/tmp/ui/SnowveTurnResetLock.lua
+new file mode 100644
+index 0000000..ad0c99f
+--- /dev/null
++++ b/tmp/ui/SnowveTurnResetLock.lua
+@@ -0,0 +1,109 @@
++-------------------------------------------------
++-- Reset Turn lock screen
++--
++-- A Reset Turn is confirmed before it is applied (CvTurnReset.cpp): the request, every other connected human
++-- player's client answering whether its view of the turn matches, then one COMMIT or CANCEL from the requester's
++-- client. While a player's reset waits (Player:IsTurnResetPending), every client shows
++-- "<Player> is resetting their turn" and takes all input (UIManager:PushModal), so nobody moves while it settles.
++-- Screen only, on purpose: the DLL can't refuse moves during the wait, since a move can reach one client inside
++-- the window and another outside it, which would itself desync.
++--
++-- On the requester's client it also calls the reset off when not everyone has answered after REQUESTER_TIMEOUT
++-- seconds (Network.SendGiftUnit( -1, -22 ), CvPlayer::TURN_RESET_CANCEL_TIMEOUT_MESSAGE). Every client lets go of
++-- the screen after LOCAL_TIMEOUT seconds whatever happens, in case the requester dropped out; that player's
++-- reset then stays released here until it is no longer pending.
++-- Loaded from UI/InGame.xml after BulkUI, so it draws over the panels. Needs Player:IsTurnResetPending from the
++-- DLL; without it the context does nothing.
++-------------------------------------------------
++
++local REQUESTER_TIMEOUT = 15;
++local LOCAL_TIMEOUT = 30;
++local CANCEL_TIMEOUT_MESSAGE = -22;	-- CvPlayer::TURN_RESET_CANCEL_TIMEOUT_MESSAGE
++
++local g_iLockedFor = -1;		-- -2 = Map Restart, >= 0 = player Turn Reset
++local g_bLockedForMapRestart = false;
++local g_fElapsed = 0;
++local g_bCancelSent = false;
++local g_abReleased = {};
++
++-- A map restart is a global lock; a Turn Reset is tied to one player.
++local function PendingInfo()
++	if Game.IsMapRestartPending ~= nil and Game.IsMapRestartPending() then
++		return -2, true;
++	end
++	local iFound = -1;
++	for iPlayer = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
++		local pPlayer = Players[iPlayer];
++		if pPlayer ~= nil and pPlayer.IsTurnResetPending ~= nil and pPlayer:IsTurnResetPending() then
++			if iFound < 0 and not g_abReleased[iPlayer] then
++				iFound = iPlayer;
++			end
++		else
++			g_abReleased[iPlayer] = nil;
++		end
++	end
++	return iFound, false;
++end
++
++local function Unlock()
++	g_iLockedFor = -1;
++	g_bLockedForMapRestart = false;
++	UIManager:PopModal(ContextPtr);
++	ContextPtr:SetHide(true);
++end
++
++local function Lock(iPlayer, bMapRestart)
++	g_iLockedFor = iPlayer;
++	g_bLockedForMapRestart = bMapRestart;
++	g_fElapsed = 0;
++	g_bCancelSent = false;
++	if bMapRestart then
++		Controls.Message:SetText(Locale.ConvertTextKey("TXT_KEY_SNOWVE_MAP_RESTART_PENDING"));
++	else
++		Controls.Message:SetText(Locale.ConvertTextKey("TXT_KEY_SNOWVE_TURN_RESET_PENDING", Players[iPlayer]:GetName()));
++	end
++	UIManager:PushModal(ContextPtr, true);
++end
++
++local function Refresh()
++	local iPlayer, bMapRestart = PendingInfo();
++	if iPlayer == g_iLockedFor and bMapRestart == g_bLockedForMapRestart then
++		return;
++	end
++	if g_iLockedFor ~= -1 then
++		Unlock();
++	end
++	if iPlayer ~= -1 then
++		Lock(iPlayer, bMapRestart);
++	end
++end
++
++-- Runs while the screen is up. The DLL owns the 15-second map-restart timeout;
++-- only the existing Turn Reset path sends the legacy -22 cancellation packet.
++ContextPtr:SetUpdate(function(fDTime)
++	if g_iLockedFor == -1 then
++		return;
++	end
++	g_fElapsed = g_fElapsed + (fDTime or 0);
++	if not g_bLockedForMapRestart and g_iLockedFor == Game.GetActivePlayer()
++		and not g_bCancelSent and g_fElapsed >= REQUESTER_TIMEOUT then
++		g_bCancelSent = true;
++		Network.SendGiftUnit(-1, CANCEL_TIMEOUT_MESSAGE);
++	end
++	if g_fElapsed >= LOCAL_TIMEOUT then
++		if not g_bLockedForMapRestart then
++			g_abReleased[g_iLockedFor] = true;
++		end
++		Unlock();
++	end
++	Refresh();
++end);
++
++-- Nothing gets past the screen while it is up
++ContextPtr:SetInputHandler( function()
++	return g_iLockedFor ~= -1;
++end );
++
++-- The DLL marks game data dirty when a reset is requested, confirmed or called off
++Events.SerialEventGameDataDirty.Add( Refresh );
++ContextPtr:SetHide( true );
+diff --git a/tmp/ui/SnowveTurnResetLock.xml b/tmp/ui/SnowveTurnResetLock.xml
+new file mode 100644
+index 0000000..51a11e7
+--- /dev/null
++++ b/tmp/ui/SnowveTurnResetLock.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Snowve: the Reset Turn lock screen, "<Player> is resetting their turn". Logic in SnowveTurnResetLock.lua. -->
++<Context>
++	<Box Size="F,F" Color="0,0,0,90" ConsumeMouse="1" />
++	<Box Anchor="C,C" Size="560,56" Color="0,0,0,210">
++		<Label ID="Message" Anchor="C,C" Font="TwCenMT22" FontStyle="Shadow" ColorSet="Beige_Black_Alpha" />
++	</Box>
++</Context>
+diff --git a/ui_check.bat b/ui_check.bat
+index ebf23da..9849c63 100644
+--- a/ui_check.bat
++++ b/ui_check.bat
+@@ -9,12 +9,22 @@ copy /y "%patchfolder%\tmp\ui\CultureOverview.xml" "%patchfolder%\UI\CultureOver
+ copy /y "%patchfolder%\tmp\ui\EnemyUnitPanel.lua" "%patchfolder%\UI\EnemyUnitPanel.lua" > nul
+ copy /y "%patchfolder%\tmp\ui\InGame.lua" "%patchfolder%\UI\InGame.lua" > nul
+ copy /y "%patchfolder%\tmp\ui\InGame.xml" "%patchfolder%\UI\InGame.xml" > nul
++copy /y "%patchfolder%\tmp\ui\SnowveTurnResetLock.lua" "%patchfolder%\UI\SnowveTurnResetLock.lua" > nul
++copy /y "%patchfolder%\tmp\ui\SnowveTurnResetLock.xml" "%patchfolder%\UI\SnowveTurnResetLock.xml" > nul
+ copy /y "%patchfolder%\tmp\ui\JoiningRoom.lua" "%patchfolder%\UI\JoiningRoom.lua" > nul
+ copy /y "%patchfolder%\tmp\ui\VictoryProgress.xml" "%patchfolder%\UI\VictoryProgress.xml" > nul
+ copy /y "%patchfolder%\tmp\ui\VictoryProgress.lua" "%patchfolder%\UI\VictoryProgress.lua" > nul
+ copy /y "%patchfolder%\tmp\ui\MPList.lua" "%patchfolder%\UI\MPList.lua" > nul
+ copy /y "%patchfolder%\tmp\ui\MiniMapPanel.lua" "%patchfolder%\UI\MiniMapPanel.lua" > nul
+ copy /y "%patchfolder%\tmp\ui\MiniMapPanel.xml" "%patchfolder%\UI\MiniMapPanel.xml" > nul
++copy /y "%patchfolder%\tmp\ui\ResourceInfographic.lua" "%patchfolder%\UI\ResourceInfographic.lua" > nul
++copy /y "%patchfolder%\tmp\ui\ResourceInfographic.xml" "%patchfolder%\UI\ResourceInfographic.xml" > nul
++REM -------------------------------------------------
++REM WEVE-compatible button textures are UI assets and belong in UI\Art.
++if not exist "%patchfolder%\UI\Art" mkdir "%patchfolder%\UI\Art"
++copy /y "%patchfolder%\tmp\ui\Art\DC45_SnowveTurnReset.dds" "%patchfolder%\UI\Art\DC45_SnowveTurnReset.dds" > nul
++copy /y "%patchfolder%\tmp\ui\Art\DC45_SnowveMapInfo.dds" "%patchfolder%\UI\Art\DC45_SnowveMapInfo.dds" > nul
++
+ copy /y "%patchfolder%\tmp\ui\ChooseIdeologyPopup.lua" "%patchfolder%\UI\ChooseIdeologyPopup.lua" > nul
+ copy /y "%patchfolder%\tmp\ui\CCVotePopup.lua" "%patchfolder%\UI\CCVotePopup.lua" > nul
+ copy /y "%patchfolder%\tmp\ui\CCVotePopup.xml" "%patchfolder%\UI\CCVotePopup.xml" > nul
